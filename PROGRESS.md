@@ -1424,3 +1424,36 @@ Juga diverifikasi di QA akhir: toggle Events (Telegram per event type) benar-ben
 
 - Removed the extra disclosure paragraph beneath the NGL anonymous-message form. A source search found no matching user-facing disclosure in the other apps.
 - Verification: NGL `bun run check` reports zero diagnostics; `bun run lint` passes; repository diff is limited to the removed paragraph.
+
+## 2026-12-12 — Fix Admin booking, GA4, and role refresh consistency
+
+- Admin booking status updates now reject confirmation when the referenced slot is missing before making side effects or persisting status; cancellation and completion remain possible for slotless legacy bookings without dereferencing a missing slot.
+- GA4 overview now uses `totalUsers` for its unique visitor metric. JWT role revalidation demotes allowlisted accounts when the backing database user has been deleted and clears the stale user ID.
+- Calendar OAuth callback construction already uses the canonical `NEXTAUTH_URL` origin and the Admin Calendar callback route; the exposed `GOOGLE_REDIRECT_URI` is the NextAuth callback URI and is not used by the Calendar OAuth client, so no Calendar redirect code or deployment config was changed.
+- Email delivery still happens after durable contact/booking writes and logs failures. The existing outbox has a free-form channel, JSON payload, nullable channel references, and a scheduled dispatcher, so it can support durable email retries without a schema migration if enqueue is made transactional with the business write and the dispatcher gains an email sender; this was not changed here. Admin-to-RAG ingestion remains best-effort fire-and-forget; the existing RAG ingestion run is recorded only after the request reaches RAG, and persisting retries upstream needs an ownership/queue decision, so that path was not changed.
+- Focused Admin tests pass (5 tests). `bun run typecheck` could not run because the local Admin submodule has no installed `tsc`; no migration, schema, public API, secret, or production change was made. Admin submodule changes are uncommitted and require a branch/commit plus root gitlink update to integrate.
+
+## 2026-12-12 — Preserve Admin AI settings and fail closed in RAG
+
+- Admin AI settings now validates the GET response and disables Save until a successful saved-config load (including the intentional no-row first-setup response); the UI reports the load error and states the 10-second agent-config and 30-second provider refresh windows.
+- RAG validates the Admin-provided agent config and propagates invalid/unavailable production config errors instead of silently enabling default tools; first-time no-row setup and local development retain defaults. Regression tests cover error envelope handling, tool restrictions, fail-closed behavior, and first-time fallback.
+- Verification: Admin's full Bun suite passes 206 tests; Admin typecheck and targeted ESLint pass. RAG's full suite passes 89 tests; its typecheck passes. Dependency installation used the existing frozen RAG lockfile; no lockfile, schema, API, secret, production, or deployment changes were made.
+
+## 2026-12-12 — Add a 30-second profile intro to Public
+
+- Replaced the homepage “See what I've made” link with a 30-second profile intro modal using the existing About API data and featured project data; added real experience/skills, a conditional profile image and résumé link, and an empty-data fallback without fabricated imagery.
+- ResponsiveModal now focuses its first control, traps keyboard tab navigation, describes the dialog, restores focus to the opener, and keeps existing responsive modal behavior.
+- Verification: focused TypeScript check and both Node and Cloudflare Pages Astro builds pass; manual browser checks covered desktop, mobile, the empty-data branch, keyboard open/close/focus restoration, and an Admin API failure returning 503. Public Astro defines no app-local lint or test script; the source already emits a 519 kB GlobalScene chunk warning. No push or deployment performed.
+
+## 2026-12-12 — Improve Links navigation, NGL copy, and factual metadata
+
+- Links gained responsive, keyboard-accessible profile/navigation controls and corrected the obsolete `/blogs` destination to `/publications`. Profile availability and bio now come from Admin's public About API; generic availability and biography claims are omitted when no source data exists.
+- NGL's CAPTCHA-unavailable message now explains the submission block and suggests trying later. NGL metadata and `llms.txt` use verified recipient and server character-limit facts, omit unsupported claims, and keep metadata off error pages. Existing `noindex,nofollow` and `Disallow: /` remain unchanged pending the owner's indexing decision.
+- NGL mobile presence and theme controls were adjusted to avoid overlap and support repeated theme toggling.
+- Verification: Links Node and Cloudflare builds pass, with browser checks at 320/390/768/1440 px, 200% text, themes, keyboard behavior, empty data and a delayed 503 retry; the worker's focused routing checks pass. Full Links `tsc` remains blocked by missing `bun:test` types in four untouched shared snapshot tests. NGL check, lint, Node/Cloudflare builds and 65 tests pass; browser checks cover form states, mobile overflow, presence/theme controls and repeated theme toggles. Public Node and Cloudflare builds pass; mobile browser checks cover navigation, dialogs, Escape and console errors. No API, schema, dependency, secret, production, commit, push or deployment changes were made.
+
+## 2026-12-12 — Recheck Links, NGL, and Public changes
+
+- Links' direct `tsc` failure came only from the checked-in shared `packages/contracts` and `packages/http` Bun tests being included by the app's broad tsconfig glob without Bun test types. Excluded those test folders from the app source typecheck; the existing Bun tests still execute unchanged.
+- Confirmed public copy against Admin's About, projects, skills, and service knowledge sources; Links reads bio and availability from Admin, `/publications` exists, and NGL's 500-character claim matches both client and server validation. NGL remains `noindex,nofollow` with `Disallow: /` pending the indexing decision.
+- Verification: Links `bunx tsc --noEmit` passes; Links and Public shared package tests pass (65 tests), and Public's additional date-format tests bring its total to 68. NGL `check`, `lint`, tests (65), and Node/Cloudflare builds pass. Links and Public Node/Cloudflare builds pass. Public direct `tsc` still reports missing `bun:test` types in its own and shared tests; no Public typecheck config change was made. Public builds retain the existing 519 kB chunk warning. No dependency, schema, public API, secret, deployment, or indexing changes were made.
