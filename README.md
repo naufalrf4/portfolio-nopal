@@ -142,7 +142,7 @@ cd apps/rag-service && bun run typecheck && bun test && bun run build
 apps/                 pinned standalone application repositories
 packages/             root copies for E2E and integration tooling
 apps/admin/data/      Admin-owned seed and RAG-ingest content
-e2e/                  API-only cross-app verification
+e2e/                  Cross-app API and browser checks (see e2e/README.md)
 scripts/              Docker and deployment orchestration
 ```
 

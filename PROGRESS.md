@@ -3,6 +3,23 @@
 Chronological timeline of meaningful project work, discoveries, decisions, and blockers for future agents.
 
 ## Entries
+
+### 2026-12-13 | Local integration complete
+
+- Confirmed the handoff of the 12 Public edits on `3998aef` and the root analytics spec, manifest and README. Preserved prior commits and reviewed the portfolio claims against Admin seed content.
+- Admin `40b6ac7` rejects malformed saved settings and preserves legacy empty rows. RAG `c54ddcd` requires a successful null response for first setup and respects `NODE_ENV` when `APP_ENV` is absent. Links stays at `cd5bf0c`. NGL `f057c06` adds noindex headers outside successful landing HTML. Public `081ebd9`, `10eb715` and `b6e92ea` cover standalone Bun types, analytics privacy, selected projects and profile navigation.
+- Bun suites passed in Admin (209), RAG (90), Links (65), NGL (65), Public (68) and root packages (65). Admin and NGL lint, app typechecks, Admin and RAG builds, and serial Node and Cloudflare builds for all three frontends passed. Links and Public also passed isolated frozen installs and typechecks.
+- E2E typecheck and focused lint/format passed. `ngl-indexing` and `public-analytics-privacy` passed together with system Chrome and mock Public data (38 assertions). Local browser checks covered Public at 320, 390, 768 and 1440 px, keyboard dialogs, navigation, image failure, delayed, empty and error data, Links states and NGL submission blocking without CAPTCHA.
+- Local only. No deployment, push, secret or schema changes. Live OAuth, delivery retries and the full integration suite remain outside these checks. Publish app commits before distributing the new root pins.
+
+### 2026-12-13 | Earlier branch preparation
+
+- Task: prepare reviewable local branches and integration order for portfolio consistency changes
+- Files: root `PROGRESS.md`; local branch refs for Links and NGL
+- Status: no push, deploy, schema/API, or production changes; Public ownership handoff was pending at this stage
+- Notes: Admin candidates are on `fix/admin-consistency` at `b69bd12` (three commits) and RAG candidates are on `fix/admin-agent-config-fail-closed` at `d94f53b` (one commit). Links candidates are on `feat/links-profile-typecheck` at `cd5bf0c` (two commits), NGL candidates are on `feat/ngl-indexing` at `9dc3264` (two commits), and Public remains on `naufalrf4/profile-intro-modal` at `3998aef` (three commits plus twelve uncommitted files owned by its active session). Root gitlinks at that stage pointed at those local candidate SHAs, which are not present on any remote branch; merge/publish submodule PRs before updating the root gitlinks in a root PR. Integrate Admin before RAG because RAG consumes Admin-managed configuration; Links, NGL, and Public can be reviewed independently. Public E2E privacy check passed with system Chrome, but the runner requires a Playwright Chromium installation or `CHROME_BIN`; document the install command before relying on fresh environments. Email sends still have no durable retry after successful contact/booking persistence, and Calendar coverage remains mocked/local rather than a live OAuth verification.
+- Verification: Admin 206 tests, typecheck, lint, and build passed; RAG 89 tests, typecheck, and build passed; Links 65 tests, typecheck, Node build, and Cloudflare build passed; NGL check, lint, 65 tests, Node build, and Cloudflare build passed; Public Node and Cloudflare builds and the privacy E2E passed. The first concurrent NGL build raced over generated artifacts and failed; serial rerun passed. Admin build logged the expected warning that no internal service token was configured in this local environment.
+
 ### 2026-11-17
 
 - Task: move JEv credential management into Admin and clarify assistant controls

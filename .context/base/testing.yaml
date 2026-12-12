@@ -2,25 +2,28 @@ current_state:
   root:
     ci: no CI workflow files found (no `.github/`)
     shared_test_command: none
-    build: 'bun run build (bun --filter chain over admin/public-astro/links-astro/ngl-svelte/rag-service; excludes live-presence)'
-    lint: 'bun run lint (admin + ngl-svelte filters)'
-    typecheck: 'bun run typecheck (admin + ngl-svelte + rag-service filters)'
+    build: 'bun run build:all'
+    lint: 'bun run lint:admin and bun run lint:ngl'
+    typecheck: 'bun run typecheck:admin, bun run typecheck:ngl and bun run typecheck:rag'
   admin:
     evidence:
       - bun run typecheck
       - bun run build
       - bun run lint
-    missing:
-      - no dedicated automated test script in apps/admin/package.json
+      - bun test
   public_astro:
     evidence:
       - bun run build
+      - bun x tsc --noEmit
+      - bun test
     missing:
       - no lint script
       - no automated test script
   links_astro:
     evidence:
       - bun run build
+      - bun x tsc --noEmit
+      - bun test
     missing:
       - no lint script
       - no automated test script
@@ -47,12 +50,13 @@ current_state:
       - cd apps/rag-service && bun run build
     missing:
       - no lint script in manifest
-  e2e_suite:
+
+e2e_suite:
   evidence:
     - bun run test:e2e (root, e2e/runner.ts - starts only the services each feature needs, reuses ones already up, stops what it started)
     - bun run test:e2e <feature> (single feature, e.g. admin-cron)
     - bun run test:e2e:specs (services already running, orchestration skipped)
-    - bun run --cwd e2e typecheck
+    - cd e2e && bun run typecheck
   layout:
     - e2e/features/<feature>/manifest.ts declares name + required services (runner imports this, no side effects)
     - e2e/features/<feature>/<feature>.spec.ts holds the checks and re-exports the manifest
@@ -60,6 +64,8 @@ current_state:
   covers:
     - admin-auth - admin tier gated, POST /api/v1/admin/messages never reaches handler unauthenticated
     - admin-cron - cleanup-chatlogs fail-closed without valid bearer secret
+    - ngl-indexing - only the landing page permits indexing
+    - public-analytics-privacy - Playwright Chromium or CHROME_BIN checks URLs, labels and referrers
     - public-write - contact/analytics/guestbook schema bounds
     - ip-spoofing - client forwarding headers cannot dictate trusted client IP
     - presence - origin enforcement, oversized frames ignored, /health only {ok:true}
@@ -70,7 +76,7 @@ current_state:
     - webhook server is not started by the runner
     - ipHash HMAC output (needs DB read), presence participant caps (needs load harness), real Google OAuth
   not_in_scope:
-    - no browser/Playwright, no CI workflow - this suite is a local pre-deploy gate only
+    - no CI workflow - this suite is a local pre-deploy gate only
 
 shared_packages:
     evidence:
