@@ -1457,3 +1457,14 @@ Juga diverifikasi di QA akhir: toggle Events (Telegram per event type) benar-ben
 - Links' direct `tsc` failure came only from the checked-in shared `packages/contracts` and `packages/http` Bun tests being included by the app's broad tsconfig glob without Bun test types. Excluded those test folders from the app source typecheck; the existing Bun tests still execute unchanged.
 - Confirmed public copy against Admin's About, projects, skills, and service knowledge sources; Links reads bio and availability from Admin, `/publications` exists, and NGL's 500-character claim matches both client and server validation. NGL remains `noindex,nofollow` with `Disallow: /` pending the indexing decision.
 - Verification: Links `bunx tsc --noEmit` passes; Links and Public shared package tests pass (65 tests), and Public's additional date-format tests bring its total to 68. NGL `check`, `lint`, tests (65), and Node/Cloudflare builds pass. Links and Public Node/Cloudflare builds pass. Public direct `tsc` still reports missing `bun:test` types in its own and shared tests; no Public typecheck config change was made. Public builds retain the existing 519 kB chunk warning. No dependency, schema, public API, secret, deployment, or indexing changes were made.
+
+## 2026-12-12 — Preserve Links test typecheck scope
+
+- Reassessed the Links tsconfig exclusion: it removed all shared `__tests__` files, including `drift-compile-check.ts`, from `tsc`. Reverted that exclusion because it reduced static type coverage; `bunx tsc --noEmit` again fails on four unresolved `bun:test` imports.
+- The runtime suite remains separately runnable with Bun, but that does not replace static typing for the test bodies. No portable solution was found that both supplies Bun's declarations without a dependency and keeps the test typecheck intact; keep the failure visible until the project permits a Bun types package or an equivalent shared toolchain solution.
+
+## 2026-12-13 — Enable NGL indexing and restore Links test typecheck
+
+- Enabled indexing for NGL's public homepage with canonical metadata and `index, follow`; all error and non-root page routes receive `noindex, nofollow`. Updated `robots.txt` to allow crawling; the API analytics endpoint remains JSON and is not an HTML page.
+- Added pinned `@types/bun` 1.3.14 to the test-only dependencies of Links `packages/contracts` and `packages/http`, and removed the broad test exclusion from Links tsconfig so shared compile fixtures and test files remain typechecked.
+- Verification: NGL homepage responds 200 with index/follow and canonical root; `/not-public` responds 404 with noindex/nofollow; robots allows crawling. NGL check, lint, 65 tests, Node build, and Cloudflare build pass. Links frozen install, `tsc --noEmit`, 65 tests, Node build, and Cloudflare build pass. No Public files, schema, API, secret, production, or deployment state was changed.
