@@ -4,6 +4,14 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Fix source revision recreation and restore role requirements
+
+- Admin migration `0024_repair_source_revision_recreation` advances an inserted project's, knowledge document's, or blog's exported timestamp beyond the latest matching outbox revision, so re-created rows cannot be hidden by a prior delete tombstone. The disposable outbox proof now deletes and recreates a slug with an intentionally old input timestamp, then checks the emitted revision is newer and matches the row.
+- RAG accepts source revisions only as valid timestamp strings; numeric strings are rejected before database casting. The Admin indexed-confirmation endpoint applies the same timestamp shape check.
+- Pushed Admin `646593f` and RAG `685a7bc` for review; root pins track these heads.
+- Restore instructions add `--no-owner` to each phased non-superuser command. PostgreSQL 18.6 restore as a non-superuser completed with six outbox/revision triggers enabled and zero synthetic outbox events; Admin rollback migrator also completed on schema 25, while the old verifier rejected the newer schema as expected.
+- Verification: Admin tests 209/209 and typecheck passed; RAG tests 96/96, typecheck, and build passed; Admin migration verification reports 25/25 and outbox PostgreSQL proof passed. No CI, production, or deployment changes.
+
 ### 2026-12-13 — Follow up on durable outbox PR review
 
 - Admin migration `0023` reapplies the outbox trigger and installs a `BEFORE UPDATE` revision trigger so an already-migrated database receives the slug-rename fix and the outbox revision matches the revision exported to RAG. Knowledge indexing confirmation now updates `indexed` only when the event revision still matches the document. Pushed Admin `94d0680` and RAG `24c4f2e` to their PR branches.
