@@ -1,8 +1,15 @@
 # PROGRESS.md
 
-Chronological timeline of meaningful project work, discoveries, decisions, and blockers for future agents.
+Recent entries appear newest first. The historical log retains its original order. Follow the [database role cutover](README.md#database-role-cutover) for the current rollout, including migrations through `0027` and verification of all 28 entries.
 
 ## Entries
+
+### 2026-12-13 — Verify the 17 root review threads
+
+- Public `9abcb74`, Links `f5bffb5` and NGL `4c56452` match their PR heads. The two Public browser checks passed 38 assertions locally. The previous direct Public upload can be overwritten if its fix is missing from a subsequent build of `main`.
+- Admin `4af74ac` keeps overlapping reply keys until the last response settles. A lost A response, B and retry A preserved B and exactly two outbox entries. Both knowledge screens report queue acceptance. Manual ingestion locks the source revision, and saving identical content keeps the indexed flag. Admin passed 219 tests, typecheck, focused lint and the disposable PostgreSQL 18.6 role, restore and outbox checks.
+- RAG `bc6dce3` returns a retryable error for partial bulk ingestion. One of two concurrent matching retries reclaimed the run. Older revisions cannot confirm indexing. An exact ready replay can repeat a lost confirmation. All 102 tests, typecheck and build passed.
+- Docker simulations covered first start, previous RAG, failed diagnostics, Admin-only restore, failed verification and failed dispatch shutdown in both helpers. The role-split template applied to a disposable copy of `b008ff3` and rejected unresolved image placeholders. The approved published images and an isolated restore of a production backup remain release prerequisites.
 
 ### 2026-12-13 — Release the responsive Public chat launcher
 
@@ -77,7 +84,7 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 - Updated Admin migration `0025` to cap lock waits at five seconds, hold read-compatible `SHARE` locks through registry backfill, and request `ACCESS EXCLUSIVE` only for the final source-trigger replacement. Invalid/non-finite manual outbox revisions are skipped safely and retained; source/RAG `infinity` revisions are excluded from registry backfill, while Admin/RAG shared validators reject both infinity spellings.
 - Documented the `pg_stat_activity`/`pg_locks` long-transaction preflight, write-pause window, safe timeout rollback, retry sequence, and successful-migration verification. Kept rollback guidance on the forward schema and the new Admin migrator; production backup/restore remains a rollout blocker.
 - Disposable PostgreSQL 18.6 proof: a long reader held `AccessShareLock`; migration failed at the five-second `ACCESS EXCLUSIVE` timeout, left no registry table or migration record, and preserved the reader. After the reader ended, retry applied and verified migration 0025; three malformed/non-finite outbox events remained intact and were omitted from the registry, and a RAG-only tombstone fenced a recreated project revision. PostgreSQL outbox checks passed for mixed-version writes, slug rename, outbox-retention recreation, concurrent delete/recreate, and restore detection/recovery.
-- Validation: Admin typecheck passed; Admin tests 211/211, RAG tests 96/96, RAG typecheck/build, root source-revision contract tests 6/6, and PostgreSQL migration/outbox checks passed. The old Admin migrator could not run against the forward schema in the disposable rollback probe; no rollback runtime was changed. No CI, production, merge, or deployment action was performed.
+- Validation: Admin typecheck passed; Admin tests 211/211, RAG tests 96/96, RAG typecheck/build, root source-revision contract tests 6/6, and PostgreSQL migration/outbox checks passed. That rollback probe failed at the old migration gate. It did not test the old Admin runtime. The later image rehearsal verified that Admin `89c7949` can read with the restricted login when the current migrator and verifier are retained. No CI, production, merge, or deployment action was performed.
 
 ### 2026-12-13 — Make RAG source revisions durable and indexed
 
@@ -92,7 +99,7 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 - Admin migration `0024_repair_source_revision_recreation` advances an inserted project's, knowledge document's, or blog's exported timestamp beyond the latest matching outbox revision, so re-created rows cannot be hidden by a prior delete tombstone. The disposable outbox proof now deletes and recreates a slug with an intentionally old input timestamp, then checks the emitted revision is newer and matches the row.
 - RAG accepts source revisions only as valid timestamp strings; numeric strings are rejected before database casting. The Admin indexed-confirmation endpoint applies the same timestamp shape check.
 - Pushed Admin `646593f` and RAG `685a7bc` for review; root pins track these heads.
-- Restore instructions add `--no-owner` to each phased non-superuser command. PostgreSQL 18.6 restore as a non-superuser completed with six outbox/revision triggers enabled and zero synthetic outbox events; Admin rollback migrator also completed on schema 25, while the old verifier rejected the newer schema as expected.
+- Restore instructions add `--no-owner` to each phased non-superuser command. PostgreSQL 18.6 restore as a non-superuser completed with six outbox/revision triggers enabled and zero synthetic outbox events; the old migration command had no pending work against 25 applied entries, but its separate verifier rejected the newer journal. The supported rollback retains the new migration image and changes only the Admin runtime.
 - Verification: Admin tests 209/209 and typecheck passed; RAG tests 96/96, typecheck, and build passed; Admin migration verification reports 25/25 and outbox PostgreSQL proof passed. No CI, production, or deployment changes.
 
 ### 2026-12-13 — Follow up on durable outbox PR review
@@ -147,10 +154,10 @@ Use `main` as the base for every submodule PR. Merge Admin before RAG; Links, NG
 
 - Admin migrations 0019 through 0021 add an integration outbox with unique idempotency keys, leased `SKIP LOCKED` claims, retry/backoff and dead state, transactional enqueue for contact/booking email and contact replies, source content triggers, the RAG source-revision fence, and a unique RAG ingestion idempotency key. SMTP remains at-least-once: an accepted send whose acknowledgement is lost may be delivered again. Pending/failed/dead/sent rows are retained until an owner chooses a PII retention policy; 30-day cleanup of sent rows is a documented proposal only.
 - RAG writes use revision-guarded atomic replacement; stale revisions are no-ops and deletes leave tombstones with chunks removed so delayed old events cannot recreate them. Manual knowledge ingest now queues through the same outbox.
-- PostgreSQL 18.6 disposable validation applied all 22 journal entries (through 0021) and `db:verify` passed. Live trigger checks confirmed source enqueue, hidden-project delete mapping, and no enqueue loop for RAG's indexed flag update. A loopback pgvector database verified RAG rollback-on-failure, concurrent replacement, stale revision rejection, delete tombstones, and idempotent ingestion runs. Against schema 0021, the prior Admin checkout's migrator applied no migrations, while its verifier rejected the newer database (19 on disk, 22 applied); runtime rollback must retain the forward schema and skip that verifier.
+- PostgreSQL 18.6 disposable validation applied all 22 journal entries (through 0021) and `db:verify` passed. Live trigger checks confirmed source enqueue, hidden-project delete mapping, and no enqueue loop for RAG's indexed flag update. A loopback pgvector database verified RAG rollback-on-failure, concurrent replacement, stale revision rejection, delete tombstones, and idempotent ingestion runs. Against schema 0021, the prior Admin checkout's migrator applied no migrations, while its verifier rejected the newer database (19 on disk, 22 applied); the current rollback procedure uses the new verifier and keeps the forward schema.
 - Admin typecheck, lint, 209 tests, and production build pass. RAG typecheck, build, and 94 tests pass, including four real PostgreSQL repository tests. Production backup/restore proof remains a rollout prerequisite; no production database or secrets were changed.
 
-- Documented both unresolved release gates in Admin README: owner approval is required before any PII retention cleanup, and production rollout requires a recorded isolated restore of an approved backup through schema 0021.
+- This initial `0021` proof is historical. Production still needs an approved backup restored in isolation and verified through `0027` (28/28). PII retention cleanup requires separate owner approval.
 
 
 ### 2026-12-12 — Preserve Admin AI settings and fail closed in RAG

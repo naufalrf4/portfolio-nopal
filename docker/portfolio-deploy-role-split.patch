@@ -157,7 +157,7 @@
 +ALL_SERVICES=(admin admin-cron rag live-presence)
  if [ "$#" -gt 0 ]; then
    TARGETS=("$@")
-@@ -50,18 +50,30 @@
+@@ -50,18 +50,35 @@
 
  rollback() {
 -  echo "deploy failed: rolling back to previously running images" >&2
@@ -165,6 +165,12 @@
 -  local pinned=0
 +  # Database changes are forward-only. Never restart an old verifier or RAG,
 +  # or enable dispatch against the previous Admin.
++  if [[ " ${TARGETS[*]} " == *" admin "* || " ${TARGETS[*]} " == *" rag "* ]]; then
++    if ! compose --profile dispatch stop notification-dispatch; then
++      compose stop "${TARGETS[@]}" || return 1
++      return 1
++    fi
++  fi
 +  local -a restore=()
    printf 'services:\n' >"$ROLLBACK_FILE"
    for svc in "${TARGETS[@]}"; do
@@ -175,8 +181,10 @@
      local image="${PREVIOUS_IMAGE[$svc]:-}"
      [ -n "$image" ] || continue
 +    if [ "$svc" = admin ]; then
-+      compose --profile dispatch stop notification-dispatch || return 1
-+      compose run --rm --no-deps admin-verify || return 1
++      if ! compose run --rm --no-deps admin-verify; then
++        compose stop "${TARGETS[@]}" || return 1
++        return 1
++      fi
 +    fi
      printf '  %s:\n    image: %s\n' "$svc" "$image" >>"$ROLLBACK_FILE"
 -    pinned=1
@@ -187,15 +195,12 @@
 -    echo "no previously running images to roll back to; stopping failed services" >&2
 -    compose stop "${TARGETS[@]}" || true
 +  if [ "${#restore[@]}" -eq 0 ]; then
-+    local -a started=()
-+    for svc in "${TARGETS[@]}"; do
-+      if [ -z "${PREVIOUS_IMAGE[$svc]:-}" ]; then started+=("$svc"); fi
-+    done
-+    if [ "${#started[@]}" -gt 0 ]; then compose stop "${started[@]}" || return 1; fi
++    # A previously running target may already have been replaced by the failed up.
++    compose stop "${TARGETS[@]}" || return 1
 +    echo "no safe runtime rollback available; inspect services before retry" >&2
      return 1
    fi
-@@ -71,6 +83,6 @@
+@@ -71,6 +88,6 @@
      -f "$ROOT_DIR/docker-compose.yml" \
      -f "$ROLLBACK_FILE" \
 -    up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${TARGETS[@]}"; then
@@ -204,3 +209,10 @@
 +    echo "restored ${restore[*]}; keep dispatch stopped until the forward rollout" >&2
    else
      echo "ROLLBACK DEGRADED: previous images did not become healthy either; prod needs manual attention" >&2
+@@ -86,5 +103,5 @@
+
+ if ! compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${TARGETS[@]}"; then
+-  compose ps
++  compose ps || true
+   compose logs --tail 50 "${TARGETS[@]}" || true
+   rollback

@@ -52,6 +52,12 @@ trap cleanup EXIT
 rollback() {
   # Database changes are forward-only. Never restart an old verifier or RAG,
   # or enable dispatch against the previous Admin.
+  if [[ " ${TARGETS[*]} " == *" admin "* || " ${TARGETS[*]} " == *" rag "* ]]; then
+    if ! compose stop notification-dispatch; then
+      compose stop "${TARGETS[@]}" || return 1
+      return 1
+    fi
+  fi
   local -a restore=()
   printf 'services:\n' >"$ROLLBACK_FILE"
   for svc in "${TARGETS[@]}"; do
@@ -62,19 +68,18 @@ rollback() {
     local image="${PREVIOUS_IMAGE[$svc]:-}"
     [ -n "$image" ] || continue
     if [ "$svc" = admin ]; then
-      compose stop notification-dispatch || return 1
-      compose run --rm --no-deps admin-verify || return 1
+      if ! compose run --rm --no-deps admin-verify; then
+        compose stop "${TARGETS[@]}" || return 1
+        return 1
+      fi
     fi
     printf '  %s:\n    image: %s\n' "$svc" "$image" >>"$ROLLBACK_FILE"
     restore+=("$svc")
   done
 
   if [ "${#restore[@]}" -eq 0 ]; then
-    local -a started=()
-    for svc in "${TARGETS[@]}"; do
-      if [ -z "${PREVIOUS_IMAGE[$svc]:-}" ]; then started+=("$svc"); fi
-    done
-    if [ "${#started[@]}" -gt 0 ]; then compose stop "${started[@]}" || return 1; fi
+    # A previously running target may already have been replaced by the failed up.
+    compose stop "${TARGETS[@]}" || return 1
     echo "no safe runtime rollback available; inspect services before retry" >&2
     return 1
   fi
@@ -106,7 +111,7 @@ for svc in "${TARGETS[@]}"; do
 done
 
 if ! compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${TARGETS[@]}"; then
-  compose ps
+  compose ps || true
   compose logs --tail 50 "${TARGETS[@]}" || true
   rollback
 fi

@@ -62,6 +62,7 @@ e2e_suite:
     - admin-cron - cleanup-chatlogs fail-closed without valid bearer secret
     - ngl-indexing - only the landing page permits indexing
     - public-analytics-privacy - Playwright Chromium or CHROME_BIN checks URLs, labels and referrers
+    - public-chat-launcher - Playwright Chromium or CHROME_BIN checks mobile navigation, the desktop panel and resizing
     - public-write - contact/analytics/guestbook schema bounds
     - ip-spoofing - client forwarding headers cannot dictate trusted client IP
     - presence - origin enforcement, oversized frames ignored, /health only {ok:true}
