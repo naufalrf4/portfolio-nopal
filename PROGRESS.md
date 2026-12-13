@@ -10,6 +10,12 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 - The initial review pushes used the [Cloudflare Pages skip prefix](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#skipping-a-build-via-a-commit-message). Cloudflare reported `is_skipped=true` with reason `commit_message` for all three. A subsequent ordinary branch push can create a preview and main auto-deploys production. Keep the prefix out of approved release commits.
 - Pinned Links `f5bffb5`. A clean isolated installation exposed missing app-level Bun test types despite the workspace dependencies. Declaring the already locked types fixed standalone TypeScript. The three Pages builds and 198 Bun tests passed. Local Node builds passed the Public analytics privacy and NGL indexing specs with 38 assertions. Chromium checked 320, 390 and 1440 px layouts, keyboard dialog focus return, Links fallback states and disabled NGL submission without CAPTCHA.
 
+### 2026-12-13 — Address Pages review findings
+
+- Pinned Public `c3e963d` and NGL `4c56452` alongside Links `f5bffb5`. Cloudflare recorded a skipped preview for each of these commits. No release or CI changes.
+- Reproduced and fixed Public dialog stacking, focus return after a guestbook callback, a misleading error after a successful post and failed refresh, and truncation of ordinary label text. NGL keeps the theme toggle reachable when Presence expands. Native NGL form responses for HTTP 422 and 200 now omit canonical and social metadata and send `noindex`.
+- The two root specs passed 49 assertions against local Node builds. Chromium also exercised the dialog keyboard paths, the profile photo timer, one simulated guestbook write with a failed refresh and the NGL toggle at 320, 375, 390, 768 and 1440 px. Local fixtures replaced Admin writes and external authentication.
+
 ### 2026-12-13 — Check database isolation and shared dispatch
 
 - Reproduced a false pass on Admin `492338d` at 28/28 with CONNECT inherited only from PUBLIC. Admin `7f261fa` rejects default and explicit PUBLIC access, grantable runtime CONNECT and role memberships in either direction. First preflight and the isolated handoff check reject other non-superuser access and active clients. Startup requires direct grants. On disposable PostgreSQL 18.6 the role suite, phased restore, documented DBA proposal and read-only backlog query passed. Admin passed 218 tests, typecheck and focused ESLint.

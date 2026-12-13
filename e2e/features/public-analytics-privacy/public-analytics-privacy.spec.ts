@@ -55,6 +55,20 @@ describe.if(ready)('Public analytics privacy', () => {
         data: { url: home, label: '/file' },
       });
 
+      const label = 'Data: C#.NET API · Issue #42 · #1 Pick';
+      const labeled = await capture(() =>
+        page.evaluate((label) => {
+          const trigger = document.createElement('button');
+          trigger.dataset.analyticsButton = '';
+          trigger.dataset.entityId = label;
+          trigger.dataset.entityLabel =
+            label + ' /demo?X-Amz-Signature=secret-label#secret-fragment';
+          document.body.append(trigger);
+          trigger.click();
+        }, label)
+      );
+      expect(labeled).toMatchObject({ entityId: label, data: { label: label + ' /demo' } });
+
       for (const label of ['empty', 'text', 'aria']) {
         const link = await capture(() =>
           page.evaluate(

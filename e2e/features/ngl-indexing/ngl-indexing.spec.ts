@@ -25,6 +25,23 @@ describe.if(ready)('NGL indexing', () => {
     expect(missing.text).not.toContain('rel="canonical"');
     expect(missing.headers.get('x-robots-tag')).toBe('noindex, nofollow');
 
+    // A native action failure returns HTML with a non-2xx status and no page.error.
+    const invalid = await probe(env.NGL_URL + '/', {
+      method: 'POST',
+      headers: {
+        origin: new URL(env.NGL_URL).origin,
+        accept: 'text/html',
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body: 'content=',
+    });
+    expect(invalid.status).toBe(422);
+    expect(invalid.text).toContain('<title>NaufalRF NGL</title>');
+    expect(invalid.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+    expect(invalid.text).toContain('name="robots" content="noindex, nofollow"');
+    expect(invalid.text).not.toContain('rel="canonical"');
+    expect(invalid.text).not.toContain('property="og:url"');
+
     const api = await probe(env.NGL_URL + '/api/analytics');
     expect(api.status).toBe(405);
     expect(api.headers.get('x-robots-tag')).toBe('noindex, nofollow');
