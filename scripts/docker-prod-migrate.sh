@@ -26,6 +26,7 @@ compose() {
 compose --profile ops build rag-bootstrap
 compose --profile ops build admin-migrate
 
+compose --profile ops run --rm admin-migrate bun run db:preflight
 compose --profile ops run --rm rag-bootstrap
 
 compose --profile ops run --rm admin-migrate

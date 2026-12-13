@@ -1,8 +1,203 @@
 # PROGRESS.md
 
-Chronological timeline of meaningful project work, discoveries, decisions, and blockers for future agents.
+Recent entries appear newest first. The historical log retains its original order. Follow the [database role cutover](README.md#database-role-cutover) for the current rollout, including migrations through `0028` and verification of all 29 entries.
 
 ## Entries
+
+### 2026-12-13 — Admin and RAG review
+
+- Reviewed 43 Admin and 13 RAG threads, including ten GitHub marked outdated. Admin `11d894e` moves Calendar work behind booking commits, distinguishes sessions from GA users, queues About updates and adds a one-event retry command. Chrome verified loading, empty, API rejection, pending sync and cancellation against local responses. Admin passed 223 tests, focused lint, typecheck and the Next build.
+- PostgreSQL 18.6 reproduced a delete/upsert deadlock and an infinite source generating a null event revision before `0028`. After upgrade, ten repeated lock probes, 29/29 migration verification, role checks, phased restore and the outbox suite passed. Provider calls were simulated. The first occupied port forced a successful retry on a different port.
+- RAG `e2c6b46` requires valid snapshot and deletion revisions, stops work on lease loss and checks the Admin provider configuration before using a model. All 126 tests passed with the default database URL pointed at an unreachable loopback port. The guarded PostgreSQL tests used the disposable database. Typecheck and build passed.
+- A PR image check does not publish the migrator. The image rehearsal now expects 29 journal entries and five delivery paths. A local call to the actual cron handler exercised all five against a disposable copy with no external providers. Repeat it with approved, published images. Neither the live target nor a production backup restore has been verified.
+
+### 2026-12-13 — Verify the 17 root review threads
+
+- Public `9abcb74`, Links `f5bffb5` and NGL `4c56452` match their PR heads. The two Public browser checks passed 38 assertions locally. The previous direct Public upload can be overwritten if its fix is missing from a subsequent build of `main`.
+- Admin `8f5649a` keeps overlapping reply keys until the last response settles. A lost A response, B and retry A preserved B and exactly two outbox entries. Reusing a key with different email content returned 409. Both knowledge screens report queue acceptance. Manual ingestion locks the source revision, and saving identical content keeps the indexed flag. Admin passed 219 tests, typecheck, focused lint and the disposable PostgreSQL 18.6 role, restore and outbox checks.
+- RAG `672e006` returns a retryable error for partial bulk ingestion. One of two concurrent matching retries reclaimed the run. PostgreSQL hour-only and compact offsets compare consistently with UTC. Older revisions cannot confirm indexing. PostgreSQL confirmed that a changed hash, stale revision or tombstone blocks acknowledgement while an exact ready replay can repeat a lost confirmation. All 107 tests, typecheck and build passed.
+- Docker simulations covered first start, previous RAG, failed diagnostics, Admin-only restore, failed verification and failed dispatch shutdown in both helpers. The role-split template applied to a disposable copy of `b008ff3` and rejected unresolved image placeholders. The approved published images and an isolated restore of a production backup remain release prerequisites.
+
+### 2026-12-13 — Release the responsive Public chat launcher
+
+- The floating launcher links to [the AI page](https://naufalrf.net/ai-chatbot) below 1024 px. On larger screens the button becomes available after hydration and opens the chat panel in place. A new `public-chat-launcher` Playwright spec covers mobile navigation, desktop interaction and resizing.
+- Following owner approval, Public `9abcb74` was deployed directly to `naufalrf-public` as [4720e436](https://4720e436.naufalrf-public.pages.dev/). The Git preview was skipped. GitHub `main` is still `eb9e9c6`. A later push to `main` will deploy that branch again, so ensure it includes the launcher changes. Links and NGL production remained unchanged.
+- Verified the production domain at 390 and 1366 px, keyboard focus, and both AI path spellings. Local checks covered 320, 390, 768, 1023, 1024 and 1366 px with delayed chat code. The three root E2E specs passed 57 assertions. No chat message was sent.
+
+### 2026-12-13 — Review Cloudflare Pages independently
+
+- [Public](https://github.com/naufalrf4/portfolio-public/pull/1), [Links](https://github.com/naufalrf4/portfolio-links/pull/1) and [NGL](https://github.com/naufalrf4/portfolio-ngl/pull/1) use separate Pages projects. They rely on existing Admin HTTP APIs and Presence. Their release does not require the outbox migrations. Public and NGL need Turnstile for submissions.
+- The initial review pushes used the [Cloudflare Pages skip prefix](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/#skipping-a-build-via-a-commit-message). Cloudflare reported `is_skipped=true` with reason `commit_message` for all three. A subsequent ordinary branch push can create a preview and main auto-deploys production. Keep the prefix out of approved release commits.
+- Pinned Links `f5bffb5`. A clean isolated installation exposed missing app-level Bun test types despite the workspace dependencies. Declaring the already locked types fixed standalone TypeScript. The three Pages builds and 198 Bun tests passed. Local Node builds passed the Public analytics privacy and NGL indexing specs with 38 assertions. Chromium checked 320, 390 and 1440 px layouts, keyboard dialog focus return, Links fallback states and disabled NGL submission without CAPTCHA.
+
+### 2026-12-13 — Address Pages review findings
+
+- Pinned Public `c3e963d` and NGL `4c56452` alongside Links `f5bffb5`. Cloudflare recorded a skipped preview for each of these commits. No release or CI changes.
+- Reproduced and fixed Public dialog stacking, focus return after a guestbook callback, a misleading error after a successful post and failed refresh, and truncation of ordinary label text. NGL keeps the theme toggle reachable when Presence expands. Native NGL form responses for HTTP 422 and 200 now omit canonical and social metadata and send `noindex`.
+- The two root specs passed 49 assertions against local Node builds. Chromium also exercised the dialog keyboard paths, the profile photo timer, one simulated guestbook write with a failed refresh and the NGL toggle at 320, 375, 390, 768 and 1440 px. Local fixtures replaced Admin writes and external authentication.
+
+### 2026-12-13 — Check database isolation and shared dispatch
+
+- Reproduced a false pass on Admin `492338d` at 28/28 with CONNECT inherited only from PUBLIC. Admin `7f261fa` rejects default and explicit PUBLIC access, grantable runtime CONNECT and role memberships in either direction. First preflight and the isolated handoff check reject other non-superuser access and active clients. Startup requires direct grants. On disposable PostgreSQL 18.6 the role suite, phased restore, documented DBA proposal and read-only backlog query passed. Admin passed 218 tests, typecheck and focused ESLint.
+- The local Docker rehearsal on PostgreSQL 17.10 with pgvector 0.8.2 verified 36 scoped transfers, isolated object grants, 28/28 and repeat startup. Candidate Admin and previous GHCR Admin `89c7949` both read a project under the restricted login. A single authenticated cron call moved all four fixture deliveries from pending to one failed attempt each. The lab supplied no Telegram, push or SMTP credentials and no RAG listener for that probe. No provider delivery was tested.
+- The [cutover guide](README.md#database-role-cutover) now covers the shared notification pause, two-phase connection grants and separate local and published rehearsals. The script rejected a TCP Docker endpoint, an unhealthy RAG returning 503 and the prior Admin supplied as the candidate. That Admin attempted only Telegram and Web Push. Local rendering against deployment base `b008ff3` verified five pins and dispatch profile selection. GHCR lookup found the prior migrator and returned not found for both Admin `7f261fa` tags and RAG `42d0acf`. Production permissions and backup recovery remain unverified. No CI, deployment, production or credential changes.
+
+### 2026-12-13 — Rehearse the image cutover from the shared owner
+
+- Admin `492338d` adds a read-only ownership proposal for the `0018` baseline. Preflight rejects ownership drift, runtime-owned types and grantable schema usage. Admin passed 218 tests, typecheck, focused ESLint and the PostgreSQL 18.6 role and phased restore tests.
+- The [Docker rehearsal](scripts/test-db-cutover.sh) used an isolated network, PostgreSQL 17.10 and pgvector 0.8.2. It ran GHCR Admin and migrator `89c7949`, GHCR RAG `00444f8`, and locally built migrator `492338d` and RAG `42d0acf`. Before transfer, the new login could not access Drizzle. A mixed-owner fixture was rejected. After 36 targeted transfers, the journal sequence followed its table and an unrelated table retained its original owner. Verification rejected missing CONNECT and missing grants. The approved fixture grants allowed 28/28, including a second pass through bootstrap and migration.
+- The previous verifier rejected the newer journal with `AHEAD`. The previous Admin image read a project with the restricted login. The previous RAG image recorded two failed runs without a key for repeated missing-project requests and returned 400 on deletion. Updated RAG returned 200 twice for the same delete, with one completed run and one tombstone.
+- The unrendered template failed pin validation as intended. A rendered fixture passed all five pin checks, service ordering, opt-in dispatch, missing-variable cases and simulated first-start failure cleanup. GHCR lookup for the PR migrator tag returned not found. The local image is rehearsal evidence only. Production ownership, journal, credentials, backup recovery and published release images remain unverified. No deployment or CI changes.
+
+### 2026-12-13 — Separate database logins for the image stack
+
+- Read-only Dokploy inspection confirmed Portfolio Platform uses `portfolio-deploy/main` at `b008ff3` with auto-deploy enabled. Healthy GHCR images were Admin `89c7949`, RAG `00444f8` and Presence `dae7421`. The matched database container used pgvector 0.8.2 on PostgreSQL 17. The stack still supplied shared database credentials. Only a production environment was listed for Portfolio. The deployed Admin source ends at migration `0018`. This does not establish the journal state on any live or independent staging database.
+- Admin `84b0f71` requires three separate logins, checks the journal and rejects draft `0025` hashes before migration. Its offline grant proposal is subject to owner review. The proposed [deployment patch](docker/portfolio-deploy-role-split.patch) applied cleanly to an isolated copy of `b008ff3` and preserved all five immutable pins. Both Compose files passed config, credential separation, startup ordering and eight missing-input cases each. A stubbed Docker CLI confirmed migration ordering, preflight failure and Admin-only rollback with the current verifier.
+- Disposable PostgreSQL 18.6 passed fresh install, upgrade from `0018` to 28/28, phased restore with revocation replay, SCRAM role checks, outbox and trigger tests. The old Admin Drizzle code emitted four events on insert, rename and delete. Compiled RAG bootstrap and current repository replacement, duplicate, deletion and stale delivery checks passed with their assigned logins. Admin passed 218 tests, typecheck and focused lint. No deployment, production database, credentials or CI changes. Owner approval, production backup recovery proof and image promotion remain separate gates.
+
+### 2026-12-13 — Retry unconfirmed contact replies with the same key
+
+- Admin `a2e017e` uses one request path for the contact detail page and list modal. While the page remains mounted, an unacknowledged reply reuses its key per contact and submitted draft. A confirmed send or edited draft gets a new key. No API or dependency changed.
+- The local PATCH handler with stubbed authentication and disposable PostgreSQL returned 400 for a missing key and queued two events for two random keys. After simulating a dropped response the retry left one event. Sending the same text intentionally after success queued a second event. Chromium exercised both forms with a stubbed network, including empty, loading, error and success states. All 218 Admin tests, typecheck and focused lint passed.
+
+### 2026-12-13 — Bind outbox revisions to rows and verify upgrade permissions
+
+- Admin `e9e93f4` avoids the source lock upgrade in pending migration `0025`, skips zone-less backfill values and repairs runtime triggers in `0027`. RAG `42d0acf`, Admin and the root contract accept hour-only offsets with either timestamp separator.
+- Disposable PostgreSQL 18.6 reproduced a two-session deadlock, a skipped insert changing the emitted revision, a reused key sharing its tombstone revision, and non-ISO output under SQL/DMY. After the fix both sessions completed, three of nine retained timestamp fixtures qualified and multi-row events retained their individual UTC revisions. Fresh and upgraded databases verified 28/28.
+- The upgrade verifier rejected an explicit helper grant and a column grant on the outbox. Isolated phased restore preserved all six event IDs and payloads and both registry rows. Both runtime logins were blocked until permission replay and then denied direct helper execution. Admin could process events and RAG could not read the outbox.
+- Admin passed 214 tests, focused lint and typecheck. RAG passed 98 tests including PostgreSQL, typecheck and build. Follow the Admin README permission gate with the two runtime role names. Start updated RAG before dispatch. Production backup and restore remain unverified.
+
+### 2026-12-13 — Restore RAG function permissions after an archive import
+
+- Admin `f8fb19a` adds migration `0026` and an explicit runtime privilege check. Restore with application access blocked, replay the revocations even when already journaled, and run the Admin README checks against the target using its owner and both runtime logins.
+- On disposable PostgreSQL 18.6, a `--no-acl` restore passed journal verification yet allowed a runtime login to call the revision helper. After replay, both runtime logins received SQLSTATE 42501. Attaching either trigger to another table and writing the registry directly also failed. The probe rejected an extra grant and a disabled trigger.
+- The phased restore and mixed-version CRUD suite preserved six original events with identical IDs and payloads and two registry rows. Upgrades from `0024` and `0025` and a restore of already journaled `0026` verified 27/27. Admin passed 214 tests, typecheck and focused lint. Production backup and restore remain unverified.
+
+### 2026-12-13 — Guard the migration against bad time zones and conflicting connection options
+
+- Admin `6db7df0` catches SQLSTATE class 22 at the timestamp cast, including the reproduced `22023` unknown time zone. Migration `0025` creates and drops the parser in its own transaction. The regression probe retained four events and registered only the valid revision under a non-superuser without database `TEMP` privileges.
+- `bun run db:migrate` invokes Drizzle Kit directly with a dedicated config. On disposable PostgreSQL 18.6, conflicting timeout settings of zero still yielded a five-second wait on the journal and on `0020` during an upgrade from `0018`. The latter rolled back the `0019` outbox and left 19 journal entries. SIGTERM during a separate blocked run ended the child and left the journal unchanged.
+- Retries from `0018` and `0024` verified 26/26. Admin passed 214 tests, typecheck, focused lint and the mixed-version PostgreSQL outbox checks. Keep the new migrator and schema for an Admin runtime rollback. Production version, grants and backup restoration still need separate verification.
+
+### 2026-12-13 — Fix migration trigger CRUD and bound all migration lock waits
+
+- Reproduced `record "old" has no field "slug"` on a knowledge insert: the outbox trigger's compound `IF` evaluated the project-only field for other tables. The migration now resolves each source table's old/new reference in its table branch, and the PostgreSQL integration proof exercises create/read/update/delete for projects, knowledge documents, and BlogLink under the legacy runtime role.
+- `bun run db:migrate` now adds `options=-c lock_timeout=5s` to the migration connection URL, protecting every Drizzle migration rather than only 0025; the wrapper preserves existing URL options. README instructions require the wrapper and document bounded wait/retry. Removed the PG16-only `pg_input_is_valid` dependency with a temporary exception-safe timestamp parser; invalid and infinite manual revisions remain in outbox but do not enter the registry. RAG HTTP tests assert `infinity` and `-infinity` return 400 before ingestion.
+- Disposable PostgreSQL 18.6 upgrade with a 40-second reader: 0024 failed at `DROP TRIGGER` after the five-second lock timeout, migration journal remained at 24 rows, and retry after reader completion applied through 0025 and verified 26/26. Fresh upgrade with malformed-date, infinite, and garbage events retained all three while backfill excluded all three; CRUD/mixed-version, rename, recreation, concurrency, and restore outbox checks passed.
+- Admin typecheck and 213 tests passed; migration URL unit tests passed. RAG tests passed (94 passed, 5 skipped), typecheck/build passed, and the runtime infinity route tests returned 400. No CI, production, merge, or deploy changes.
+
+### 2026-12-13 — Bound Admin revision-registry migration locks
+
+- Updated Admin migration `0025` to cap lock waits at five seconds, hold read-compatible `SHARE` locks through registry backfill, and request `ACCESS EXCLUSIVE` only for the final source-trigger replacement. Invalid/non-finite manual outbox revisions are skipped safely and retained; source/RAG `infinity` revisions are excluded from registry backfill, while Admin/RAG shared validators reject both infinity spellings.
+- Documented the `pg_stat_activity`/`pg_locks` long-transaction preflight, write-pause window, safe timeout rollback, retry sequence, and successful-migration verification. Kept rollback guidance on the forward schema and the new Admin migrator; production backup/restore remains a rollout blocker.
+- Disposable PostgreSQL 18.6 proof: a long reader held `AccessShareLock`; migration failed at the five-second `ACCESS EXCLUSIVE` timeout, left no registry table or migration record, and preserved the reader. After the reader ended, retry applied and verified migration 0025; three malformed/non-finite outbox events remained intact and were omitted from the registry, and a RAG-only tombstone fenced a recreated project revision. PostgreSQL outbox checks passed for mixed-version writes, slug rename, outbox-retention recreation, concurrent delete/recreate, and restore detection/recovery.
+- Validation: Admin typecheck passed; Admin tests 211/211, RAG tests 96/96, RAG typecheck/build, root source-revision contract tests 6/6, and PostgreSQL migration/outbox checks passed. That rollback probe failed at the old migration gate. It did not test the old Admin runtime. The later image rehearsal verified that Admin `89c7949` can read with the restricted login when the current migrator and verifier are retained. No CI, production, merge, or deployment action was performed.
+
+### 2026-12-13 — Make RAG source revisions durable and indexed
+
+- Admin migration `0025_add_rag_source_revision_registry` adds a permanent `(source_type, source_ref)` revision row. A single `SECURITY DEFINER` helper advances it with a primary-key UPSERT; source triggers serialize create/update/delete and slug-rename revisions through the same row. The transactional backfill merges current Admin rows, RAG document revisions (including tombstones), and retained outbox events while source writes are locked; registry rows have no automatic cleanup.
+- The outbox test now removes a tombstone event before recreating the source and also holds a delete transaction open while a concurrent create waits on the registry key. Both cases assert ordered revisions and a matching final source event. Upgrade proof seeded a RAG tombstone with no outbox event, applied migration 0025, recreated that source, and verified the new row/event revision exceeded the tombstone.
+- Replaced Admin/RAG timestamp checks with the same exported validator in the contracts package and each app snapshot; numeric, malformed, and impossible dates are rejected. The non-superuser restore commands include `--no-owner --no-comments`.
+- Pushed Admin `d40fea6` and RAG `5986901` for re-review; root pins track these heads.
+- PostgreSQL 18.6 check against 300,000 registry rows showed the conflicting UPSERT used `rag_source_revisions_source_type_source_ref_pk` and completed in 0.198 ms. Admin tests 211/211 and typecheck passed; RAG tests 96/96, typecheck, and build passed. No CI, production, merge, or deployment changes.
+
+### 2026-12-13 — Fix source revision recreation and restore role requirements
+
+- Admin migration `0024_repair_source_revision_recreation` advances an inserted project's, knowledge document's, or blog's exported timestamp beyond the latest matching outbox revision, so re-created rows cannot be hidden by a prior delete tombstone. The disposable outbox proof now deletes and recreates a slug with an intentionally old input timestamp, then checks the emitted revision is newer and matches the row.
+- RAG accepts source revisions only as valid timestamp strings; numeric strings are rejected before database casting. The Admin indexed-confirmation endpoint applies the same timestamp shape check.
+- Pushed Admin `646593f` and RAG `685a7bc` for review; root pins track these heads.
+- Restore instructions add `--no-owner` to each phased non-superuser command. PostgreSQL 18.6 restore as a non-superuser completed with six outbox/revision triggers enabled and zero synthetic outbox events; the old migration command had no pending work against 25 applied entries, but its separate verifier rejected the newer journal. The supported rollback retains the new migration image and changes only the Admin runtime.
+- Verification: Admin tests 209/209 and typecheck passed; RAG tests 96/96, typecheck, and build passed; Admin migration verification reports 25/25 and outbox PostgreSQL proof passed. No CI, production, or deployment changes.
+
+### 2026-12-13 — Follow up on durable outbox PR review
+
+- Admin migration `0023` reapplies the outbox trigger and installs a `BEFORE UPDATE` revision trigger so an already-migrated database receives the slug-rename fix and the outbox revision matches the revision exported to RAG. Knowledge indexing confirmation now updates `indexed` only when the event revision still matches the document. Pushed Admin `94d0680` and RAG `24c4f2e` to their PR branches.
+- Added stable client `Idempotency-Key` values for contact replies, made optional notification preference reads best effort after visitor persistence, and documented transactional data-only restore and `pg_restore --no-comments` phased restore. The outbox check is exposed as `bun run db:test-outbox`; no CI workflow was changed.
+- PostgreSQL 18.6 loopback proof passed Admin migration/verification (24/24), outbox slug rename, mixed-version role write, source revision equality, unsafe data-only detection, and trigger-disabled restore. A custom-format phased restore ended with all three triggers enabled and no synthetic events; the old Admin migrator also succeeded against the forward schema while old `db:verify` rejected the newer schema as expected. RAG repository tests passed 94/94 with both database URLs pointed at the disposable pgvector database. All three PRs' latest hosted checks were green before these edits; hosted review/check reruns remain pending for the new heads.
+
+### 2026-12-13 | Local integration complete
+
+- Confirmed the handoff of the 12 Public edits on `3998aef` and the root analytics spec, manifest and README. Preserved prior commits and reviewed the portfolio claims against Admin seed content.
+- Admin `40b6ac7` rejects malformed saved settings and preserves legacy empty rows. RAG `c54ddcd` requires a successful null response for first setup and respects `NODE_ENV` when `APP_ENV` is absent. Links stays at `cd5bf0c`. NGL `f057c06` adds noindex headers outside successful landing HTML. Public `081ebd9`, `10eb715` and `b6e92ea` cover standalone Bun types, analytics privacy, selected projects and profile navigation.
+- Bun suites passed in Admin (209), RAG (90), Links (65), NGL (65), Public (68) and root packages (65). Admin and NGL lint, app typechecks, Admin and RAG builds, and serial Node and Cloudflare builds for all three frontends passed. Links and Public also passed isolated frozen installs and typechecks.
+- E2E typecheck and focused lint/format passed. `ngl-indexing` and `public-analytics-privacy` passed together with system Chrome and mock Public data (38 assertions). Local browser checks covered Public at 320, 390, 768 and 1440 px, keyboard dialogs, navigation, image failure, delayed, empty and error data, Links states and NGL submission blocking without CAPTCHA.
+- Local only. No deployment, push, secret or schema changes. Live OAuth, durable email delivery, durable RAG ingest retry and the full integration suite remain outside these checks. `queueRagIngest` is still fire-and-forget and logs dispatch failures without persisting a retry; publish app commits before distributing the new root pins.
+
+#### Local PR drafts
+
+Use `main` as the base for every submodule PR. Merge Admin before RAG; Links, NGL, and Public can merge independently. Open the root PR only after each submodule commit pinned by root is reachable from that submodule's remote.
+
+- **Admin: `fix/admin-consistency` → `main`**. Title: `fix(admin): harden booking and AI settings`. Body: Reject confirmation when its booking slot no longer exists, revalidate allowlisted admin roles against the user row, resolve Calendar Meet URLs from conference data, and validate saved AI settings before enabling saves. Verification: `bun test` (209), `bun run typecheck`, `bun run lint`, `bun run build`.
+- **RAG: `fix/admin-agent-config-fail-closed` → `main`, after Admin**. Title: `fix(rag): validate Admin config and fail closed`. Body: Validate Admin's success envelope and distinguish explicit first-time empty setup from malformed or unavailable configuration; preserve configured tool restrictions and reject invalid production agent settings. Verification: `bun test` (90), `bun run typecheck`, `bun run build`.
+- **Links: `feat/links-profile-typecheck` → `main`**. Title: `feat(links): refresh profile and typecheck Bun tests`. Body: Refresh profile/experience presentation and keep shared Bun test files in TypeScript checking by pinning the app's Bun types. Verification: `bun test` (65), `bunx tsc --noEmit`, Node and Cloudflare builds.
+- **NGL: `feat/ngl-indexing` → `main`**. Title: `feat(ngl): index the public landing page only`. Body: Add canonical/index metadata for the public root and return noindex headers on non-root, failed, and non-HTML responses. Verification: `bun test` (65), `bun run check`, `bun run lint`, Node and Cloudflare builds; root E2E verifies landing and 404 behavior.
+- **Public: `naufalrf4/profile-intro-modal` → `main`**. Title: `feat(public): refine portfolio home and protect analytics privacy`. Body: Lead with selected projects, simplify responsive navigation and profile modal, retain accurate project claims, validate Bun test types, and remove query/fragment credentials and referrers from first-party analytics. Verification: `bun test` (68), `bunx tsc --noEmit`, isolated frozen install, Node and Cloudflare builds, and the root browser privacy E2E.
+- **Root PR #1: `naufalrf4/investigate-portfolio-architecture-map` → `main`**. Title: `chore: pin durable Admin and RAG outbox`. It currently has 12 commits beyond `origin/main` and pins Admin `94d0680`, RAG `24c4f2e`, Links, NGL, and Public. Review its complete diff as one integration PR. Verification: run `bun run test:e2e ngl-indexing public-analytics-privacy` with Chromium and `PUBLIC_MOCK_DATA=true`, then review root `git diff origin/main...HEAD`.
+
+### 2026-12-13 — Address outbox and RAG ingestion review findings
+
+- Admin migration `0019` now assigns each RAG outbox event a distinct UUID idempotency key, including both events emitted by a project slug rename. Identical content updates remain separate source revisions instead of being discarded by content-derived deduplication. The PostgreSQL check covers a restricted mixed-version writer role, create/rename event uniqueness, data-only restore trigger behavior, and a trigger-disabled restore path.
+- Restore guidance now warns that data-only restore into an existing schema fires source triggers. Preferred path is an isolated fresh target with `pre-data`, `data`, then `post-data`; the data-only fallback uses `pg_restore --disable-triggers` on an isolated target and verifies triggers are enabled afterward.
+- RAG ingestion attempts refresh their pending lease while active, reclaim expired runs after three minutes, and fence completion writes with the active attempt token. Full-sync exports now carry source revisions from Admin rows so later source update/delete events can replace the snapshot.
+- Also addressed review findings that marked queued knowledge ingests indexed before confirmation, allowed a notification dispatcher exception to skip the integration outbox, and conflicted E2E docs with the browser privacy check. Public/NGL specs already have service availability guards.
+- Verification: Admin tests (209), typecheck, targeted ESLint, RAG tests (90), typecheck, build, and root E2E typecheck pass. Focused E2E specs report 3 pass and 51 expected skips because local services are unavailable. PostgreSQL checks remain unrun: Docker is stopped, no local PostgreSQL tools/cluster are installed, and the `pkexec` request to start Docker was dismissed. No commit, push, merge, or deployment performed; Cyrus review remains pending coordinator coordination.
+
+### 2026-12-13 | Earlier branch preparation
+
+- Task: prepare reviewable local branches and integration order for portfolio consistency changes
+- Files: root `PROGRESS.md`; local branch refs for Links and NGL
+- Status: no push, deploy, schema/API, or production changes; Public ownership handoff was pending at this stage
+- Notes: Admin candidates are on `fix/admin-consistency` at `b69bd12` (three commits) and RAG candidates are on `fix/admin-agent-config-fail-closed` at `d94f53b` (one commit). Links candidates are on `feat/links-profile-typecheck` at `cd5bf0c` (two commits), NGL candidates are on `feat/ngl-indexing` at `9dc3264` (two commits), and Public remains on `naufalrf4/profile-intro-modal` at `3998aef` (three commits plus twelve uncommitted files owned by its active session). Root gitlinks at that stage pointed at those local candidate SHAs, which are not present on any remote branch; merge/publish submodule PRs before updating the root gitlinks in a root PR. Integrate Admin before RAG because RAG consumes Admin-managed configuration; Links, NGL, and Public can be reviewed independently. Public E2E privacy check passed with system Chrome, but the runner requires a Playwright Chromium installation or `CHROME_BIN`; document the install command before relying on fresh environments. Email sends still have no durable retry after successful contact/booking persistence, and Calendar coverage remains mocked/local rather than a live OAuth verification.
+- Verification: Admin 206 tests, typecheck, lint, and build passed; RAG 89 tests, typecheck, and build passed; Links 65 tests, typecheck, Node build, and Cloudflare build passed; NGL check, lint, 65 tests, Node build, and Cloudflare build passed; Public Node and Cloudflare builds and the privacy E2E passed. The first concurrent NGL build raced over generated artifacts and failed; serial rerun passed. Admin build logged the expected warning that no internal service token was configured in this local environment.
+
+### 2026-12-13 — Enable NGL indexing and restore Links test typecheck
+
+- Enabled indexing for NGL's public homepage with canonical metadata and `index, follow`; all error and non-root page routes receive `noindex, nofollow`. Updated `robots.txt` to allow crawling; the API analytics endpoint remains JSON and is not an HTML page.
+- Added pinned `@types/bun` 1.3.14 to the test-only dependencies of Links `packages/contracts` and `packages/http`, and removed the broad test exclusion from Links tsconfig so shared compile fixtures and test files remain typechecked.
+- Verification: NGL homepage responds 200 with index/follow and canonical root; `/not-public` responds 404 with noindex/nofollow; robots allows crawling. NGL check, lint, 65 tests, Node build, and Cloudflare build pass. Links frozen install, `tsc --noEmit`, 65 tests, Node build, and Cloudflare build pass. No Public files, schema, API, secret, production, or deployment state was changed.
+
+
+### 2026-12-13 — Add durable Admin email and RAG outbox
+
+- Admin migrations 0019 through 0021 add an integration outbox with unique idempotency keys, leased `SKIP LOCKED` claims, retry/backoff and dead state, transactional enqueue for contact/booking email and contact replies, source content triggers, the RAG source-revision fence, and a unique RAG ingestion idempotency key. SMTP remains at-least-once: an accepted send whose acknowledgement is lost may be delivered again. Pending/failed/dead/sent rows are retained until an owner chooses a PII retention policy; 30-day cleanup of sent rows is a documented proposal only.
+- RAG writes use revision-guarded atomic replacement; stale revisions are no-ops and deletes leave tombstones with chunks removed so delayed old events cannot recreate them. Manual knowledge ingest now queues through the same outbox.
+- PostgreSQL 18.6 disposable validation applied all 22 journal entries (through 0021) and `db:verify` passed. Live trigger checks confirmed source enqueue, hidden-project delete mapping, and no enqueue loop for RAG's indexed flag update. A loopback pgvector database verified RAG rollback-on-failure, concurrent replacement, stale revision rejection, delete tombstones, and idempotent ingestion runs. Against schema 0021, the prior Admin checkout's migrator applied no migrations, while its verifier rejected the newer database (19 on disk, 22 applied); the current rollback procedure uses the new verifier and keeps the forward schema.
+- Admin typecheck, lint, 209 tests, and production build pass. RAG typecheck, build, and 94 tests pass, including four real PostgreSQL repository tests. Production backup/restore proof remains a rollout prerequisite; no production database or secrets were changed.
+
+- This initial `0021` proof is historical. Production still needs an approved backup restored in isolation and verified through `0027` (28/28). PII retention cleanup requires separate owner approval.
+
+
+### 2026-12-12 — Preserve Admin AI settings and fail closed in RAG
+
+- Admin AI settings now validates the GET response and disables Save until a successful saved-config load (including the intentional no-row first-setup response); the UI reports the load error and states the 10-second agent-config and 30-second provider refresh windows.
+- RAG validates the Admin-provided agent config and propagates invalid/unavailable production config errors instead of silently enabling default tools; first-time no-row setup and local development retain defaults. Regression tests cover error envelope handling, tool restrictions, fail-closed behavior, and first-time fallback.
+- Verification: Admin's full Bun suite passes 206 tests; Admin typecheck and targeted ESLint pass. RAG's full suite passes 89 tests; its typecheck passes. Dependency installation used the existing frozen RAG lockfile; no lockfile, schema, API, secret, production, or deployment changes were made.
+
+### 2026-12-12 — Add a 30-second profile intro to Public
+
+- Replaced the homepage “See what I've made” link with a 30-second profile intro modal using the existing About API data and featured project data; added real experience/skills, a conditional profile image and résumé link, and an empty-data fallback without fabricated imagery.
+- ResponsiveModal now focuses its first control, traps keyboard tab navigation, describes the dialog, restores focus to the opener, and keeps existing responsive modal behavior.
+- Verification: focused TypeScript check and both Node and Cloudflare Pages Astro builds pass; manual browser checks covered desktop, mobile, the empty-data branch, keyboard open/close/focus restoration, and an Admin API failure returning 503. Public Astro defines no app-local lint or test script; the source already emits a 519 kB GlobalScene chunk warning. No push or deployment performed.
+
+### 2026-12-12 — Improve Links navigation, NGL copy, and factual metadata
+
+- Links gained responsive, keyboard-accessible profile/navigation controls and corrected the obsolete `/blogs` destination to `/publications`. Profile availability and bio now come from Admin's public About API; generic availability and biography claims are omitted when no source data exists.
+- NGL's CAPTCHA-unavailable message now explains the submission block and suggests trying later. NGL metadata and `llms.txt` use verified recipient and server character-limit facts, omit unsupported claims, and keep metadata off error pages. Existing `noindex,nofollow` and `Disallow: /` remain unchanged pending the owner's indexing decision.
+- NGL mobile presence and theme controls were adjusted to avoid overlap and support repeated theme toggling.
+- Verification: Links Node and Cloudflare builds pass, with browser checks at 320/390/768/1440 px, 200% text, themes, keyboard behavior, empty data and a delayed 503 retry; the worker's focused routing checks pass. Full Links `tsc` remains blocked by missing `bun:test` types in four untouched shared snapshot tests. NGL check, lint, Node/Cloudflare builds and 65 tests pass; browser checks cover form states, mobile overflow, presence/theme controls and repeated theme toggles. Public Node and Cloudflare builds pass; mobile browser checks cover navigation, dialogs, Escape and console errors. No API, schema, dependency, secret, production, commit, push or deployment changes were made.
+
+### 2026-12-12 — Recheck Links, NGL, and Public changes
+
+- Links' direct `tsc` failure came only from the checked-in shared `packages/contracts` and `packages/http` Bun tests being included by the app's broad tsconfig glob without Bun test types. Excluded those test folders from the app source typecheck; the existing Bun tests still execute unchanged.
+- Confirmed public copy against Admin's About, projects, skills, and service knowledge sources; Links reads bio and availability from Admin, `/publications` exists, and NGL's 500-character claim matches both client and server validation. NGL remains `noindex,nofollow` with `Disallow: /` pending the indexing decision.
+- Verification: Links `bunx tsc --noEmit` passes; Links and Public shared package tests pass (65 tests), and Public's additional date-format tests bring its total to 68. NGL `check`, `lint`, tests (65), and Node/Cloudflare builds pass. Links and Public Node/Cloudflare builds pass. Public direct `tsc` still reports missing `bun:test` types in its own and shared tests; no Public typecheck config change was made. Public builds retain the existing 519 kB chunk warning. No dependency, schema, public API, secret, deployment, or indexing changes were made.
+
+### 2026-12-12 — Preserve Links test typecheck scope
+
+- Reassessed the Links tsconfig exclusion: it removed all shared `__tests__` files, including `drift-compile-check.ts`, from `tsc`. Reverted that exclusion because it reduced static type coverage; `bunx tsc --noEmit` again fails on four unresolved `bun:test` imports.
+- The runtime suite remains separately runnable with Bun, but that does not replace static typing for the test bodies. No portable solution was found that both supplies Bun's declarations without a dependency and keeps the test typecheck intact; keep the failure visible until the project permits a Bun types package or an equivalent shared toolchain solution.
+
+
 ### 2026-11-17
 
 - Task: move JEv credential management into Admin and clarify assistant controls

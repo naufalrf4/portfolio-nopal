@@ -1,0 +1,218 @@
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -4,6 +4,6 @@
+     environment:
+       TZ: Asia/Jakarta
+-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:5432/${POSTGRES_DB}
+-      DIRECT_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:5432/${POSTGRES_DB}
++      DATABASE_URL: postgresql://${ADMIN_APP_ROLE:?Admin login required}:${ADMIN_DB_PASSWORD_ENCODED:?Admin password required}@${DB_HOST:?database host required}:5432/${POSTGRES_DB:?database required}
++      DIRECT_URL: postgresql://${ADMIN_APP_ROLE:?Admin login required}:${ADMIN_DB_PASSWORD_ENCODED:?Admin password required}@${DB_HOST:?database host required}:5432/${POSTGRES_DB:?database required}
+       AUTH_TRUST_HOST: ${ADMIN_AUTH_TRUST_HOST:-true}
+       NEXTAUTH_SECRET: ${ADMIN_NEXTAUTH_SECRET}
+@@ -86,23 +86,31 @@
+     - traefik.http.routers.portfolio-admin-websecure.service=portfolio-admin
+     - traefik.http.services.portfolio-admin.loadbalancer.server.port=3001
+-    image: ghcr.io/naufalrf4/portfolio-admin:89c7949bda843e16bdf7f4b47a0b7845b4e6574f
++    image: ghcr.io/naufalrf4/portfolio-admin:__ADMIN_SHA__
++    depends_on:
++      admin-verify:
++        condition: service_completed_successfully
++  admin-preflight: &admin-db-job
++    image: ghcr.io/naufalrf4/portfolio-admin-migrator:__ADMIN_SHA__
++    command: ['bun', 'run', 'db:preflight']
++    environment:
++      TZ: Asia/Jakarta
++      DATABASE_URL: postgresql://${MIGRATION_ROLE:?migration login required}:${MIGRATION_DB_PASSWORD_ENCODED:?migration password required}@${DB_HOST:?database host required}:5432/${POSTGRES_DB:?database required}
++      MIGRATION_ROLE: ${MIGRATION_ROLE:?migration login required}
++      ADMIN_APP_ROLE: ${ADMIN_APP_ROLE:?Admin login required}
++      RAG_APP_ROLE: ${RAG_APP_ROLE:?RAG login required}
++    networks:
++    - dokploy-network
++  admin-migrate:
++    <<: *admin-db-job
++    command: ['bun', 'run', 'db:migrate']
++    depends_on:
++      rag-bootstrap:
++        condition: service_completed_successfully
++  admin-verify:
++    <<: *admin-db-job
++    command: ['bun', 'run', 'db:verify']
+     depends_on:
+       admin-migrate:
+         condition: service_completed_successfully
+-  admin-migrate:
+-    command:
+-    - sh
+-    - -lc
+-    - bun run db:migrate && bun run db:verify
+-    environment:
+-      TZ: Asia/Jakarta
+-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:5432/${POSTGRES_DB}
+-      DIRECT_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:5432/${POSTGRES_DB}
+-    networks:
+-    - dokploy-network
+-    depends_on:
+-      rag-bootstrap:
+-        condition: service_completed_successfully
+-    image: ghcr.io/naufalrf4/portfolio-admin-migrator:89c7949bda843e16bdf7f4b47a0b7845b4e6574f
+   admin-cron:
+     image: docker.io/library/node:22-bookworm-slim
+@@ -146,8 +154,12 @@
+     - internal
+   notification-dispatch:
++    # First cutover and Admin rollback keep dispatch off until explicitly enabled.
++    profiles: [dispatch]
+     image: docker.io/library/node:22-bookworm-slim
+     restart: unless-stopped
+     depends_on:
+       admin:
++        condition: service_healthy
++      rag:
+         condition: service_healthy
+     environment:
+@@ -189,5 +201,5 @@
+       PORT: 3005
+       LOG_LEVEL: ${RAG_LOG_LEVEL}
+-      RAG_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:5432/${POSTGRES_DB}
++      RAG_DATABASE_URL: postgres://${RAG_APP_ROLE:?RAG login required}:${RAG_DB_PASSWORD_ENCODED:?RAG password required}@${DB_HOST:?database host required}:5432/${POSTGRES_DB:?database required}
+       ADMIN_API_URL: http://admin:3001
+       ADMIN_INTERNAL_API_TOKEN: ${ADMIN_INTERNAL_API_TOKEN}
+@@ -236,11 +248,14 @@
+       admin:
+         condition: service_started
+-      rag-bootstrap:
+-        condition: service_completed_successfully
+-    networks:
+-    - internal
+-    - dokploy-network
+-    image: ghcr.io/naufalrf4/portfolio-rag:00444f8ecc8ce88fd5177ac376c3e55c76c63eed
++      admin-verify:
++        condition: service_completed_successfully
++    networks:
++    - internal
++    - dokploy-network
++    image: ghcr.io/naufalrf4/portfolio-rag:__RAG_SHA__
+   rag-bootstrap:
++    depends_on:
++      admin-preflight:
++        condition: service_completed_successfully
+     command:
+     - bun
+@@ -249,8 +264,8 @@
+     environment:
+       TZ: Asia/Jakarta
+-      RAG_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${DB_HOST:-db}:5432/${POSTGRES_DB}
+-    networks:
+-    - dokploy-network
+-    image: ghcr.io/naufalrf4/portfolio-rag:00444f8ecc8ce88fd5177ac376c3e55c76c63eed
++      RAG_DATABASE_URL: postgresql://${MIGRATION_ROLE:?migration login required}:${MIGRATION_DB_PASSWORD_ENCODED:?migration password required}@${DB_HOST:?database host required}:5432/${POSTGRES_DB:?database required}
++    networks:
++    - dokploy-network
++    image: ghcr.io/naufalrf4/portfolio-rag:__RAG_SHA__
+   live-presence:
+     restart: unless-stopped
+--- a/.env.example
++++ b/.env.example
+@@ -4,6 +4,11 @@
+
+ POSTGRES_DB=portfolio
+-POSTGRES_USER=portfolio
+-POSTGRES_PASSWORD=replace-with-strong-password
++# Three independent logins. Supply each URL-encoded password in the protected environment.
++MIGRATION_ROLE=portfolio_migrator
++MIGRATION_DB_PASSWORD_ENCODED=replace-with-owner-password
++ADMIN_APP_ROLE=portfolio_admin
++ADMIN_DB_PASSWORD_ENCODED=replace-with-admin-password
++RAG_APP_ROLE=portfolio_rag
++RAG_DB_PASSWORD_ENCODED=replace-with-rag-password
+ # Dokploy-managed pgvector service hostname (use its internal network alias).
+ DB_HOST=db
+--- a/scripts/docker-prod-migrate.sh
++++ b/scripts/docker-prod-migrate.sh
+@@ -21,13 +21,7 @@
+ }
+
+-# Pull migration/bootstrap images; the migration image does not compile Next.js.
+-compose --profile ops pull rag-bootstrap admin-migrate
+-
+-compose --profile ops run --rm rag-bootstrap
+-
+-compose --profile ops run --rm admin-migrate
+-
+-# Fail loudly on drift. Without this a migration that exists in git but never
+-# reached the database stays invisible until app code hits the missing relation
+-# at runtime (Postgres 42P01).
+-compose --profile ops run --rm admin-migrate bun run db:verify
++# Run each one-shot job once, preserving the same order as the Compose graph.
++compose pull admin-preflight rag-bootstrap admin-migrate admin-verify
++for job in admin-preflight rag-bootstrap admin-migrate admin-verify; do
++  compose run --rm --no-deps "$job"
++done
+--- a/scripts/docker-prod-up.sh
++++ b/scripts/docker-prod-up.sh
+@@ -18,5 +18,5 @@
+ # Public/Links/NGL are hosted on Cloudflare Pages. Keep their Node containers
+ # opt-in as VPS fallbacks; they are not part of the normal production deploy.
+-ALL_SERVICES=(admin admin-cron notification-dispatch rag live-presence)
++ALL_SERVICES=(admin admin-cron rag live-presence)
+ if [ "$#" -gt 0 ]; then
+   TARGETS=("$@")
+@@ -50,18 +50,35 @@
+
+ rollback() {
+-  echo "deploy failed: rolling back to previously running images" >&2
+-
+-  local pinned=0
++  # Database changes are forward-only. Never restart an old verifier or RAG,
++  # or enable dispatch against the previous Admin.
++  if [[ " ${TARGETS[*]} " == *" admin "* || " ${TARGETS[*]} " == *" rag "* ]]; then
++    if ! compose --profile dispatch stop notification-dispatch; then
++      compose stop "${TARGETS[@]}" || return 1
++      return 1
++    fi
++  fi
++  local -a restore=()
+   printf 'services:\n' >"$ROLLBACK_FILE"
+   for svc in "${TARGETS[@]}"; do
++    if [[ " ${TARGETS[*]} " == *" admin "* && "$svc" != admin ]]; then continue; fi
++    case "$svc" in
++      rag|rag-bootstrap|admin-preflight|admin-migrate|admin-verify|notification-dispatch) continue ;;
++    esac
+     local image="${PREVIOUS_IMAGE[$svc]:-}"
+     [ -n "$image" ] || continue
++    if [ "$svc" = admin ]; then
++      if ! compose run --rm --no-deps admin-verify; then
++        compose stop "${TARGETS[@]}" || return 1
++        return 1
++      fi
++    fi
+     printf '  %s:\n    image: %s\n' "$svc" "$image" >>"$ROLLBACK_FILE"
+-    pinned=1
++    restore+=("$svc")
+   done
+
+-  if [ "$pinned" -eq 0 ]; then
+-    echo "no previously running images to roll back to; stopping failed services" >&2
+-    compose stop "${TARGETS[@]}" || true
++  if [ "${#restore[@]}" -eq 0 ]; then
++    # A previously running target may already have been replaced by the failed up.
++    compose stop "${TARGETS[@]}" || return 1
++    echo "no safe runtime rollback available; inspect services before retry" >&2
+     return 1
+   fi
+@@ -71,6 +88,6 @@
+     -f "$ROOT_DIR/docker-compose.yml" \
+     -f "$ROLLBACK_FILE" \
+-    up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${TARGETS[@]}"; then
+-    echo "rollback complete: services restored to previous images" >&2
++    up -d --no-deps --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${restore[@]}"; then
++    echo "restored ${restore[*]}; keep dispatch stopped until the forward rollout" >&2
+   else
+     echo "ROLLBACK DEGRADED: previous images did not become healthy either; prod needs manual attention" >&2
+@@ -86,5 +103,5 @@
+
+ if ! compose up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${TARGETS[@]}"; then
+-  compose ps
++  compose ps || true
+   compose logs --tail 50 "${TARGETS[@]}" || true
+   rollback

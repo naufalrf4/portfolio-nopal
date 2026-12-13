@@ -1,13 +1,18 @@
-# E2E — API-only, local pre-deploy
+# Local E2E checks
 
-Cross-app end-to-end checks that lock the security behaviour of this monorepo. No browser, no Playwright, no CI: this suite exists to be run locally before a deploy.
+The API checks use Bun, fetch and WebSocket. The `public-analytics-privacy` and `public-chat-launcher` features use Playwright with Chromium to inspect analytics requests and exercise chat navigation without sending messages.
 
-Stack is Bun-native only (`bun test` + `fetch` + `WebSocket`). It adds no runtime dependency.
+Before running either browser feature without Admin, stop any running Public server and restart it with `PUBLIC_MOCK_DATA=true`; the runner reuses healthy servers and cannot change the environment of an already running process.
+
+## Browser setup
+
+From the workspace root, run `bun install --frozen-lockfile` and `bun run install:apps public-astro`. Install Chromium with `bun x playwright install chromium` or set `CHROME_BIN` to an existing Chrome executable. The privacy test intercepts analytics locally. Use mock data when running it without Admin.
 
 ## Run
 
 ```bash
 bun run test:e2e                 # start missing services per feature, run everything, clean up
+PUBLIC_MOCK_DATA=true bun run test:e2e public-analytics-privacy public-chat-launcher
 bun run test:e2e admin-cron      # one feature only
 bun run test:e2e rag-chat presence
 bun run test:e2e:specs           # services already running, skip orchestration
@@ -40,6 +45,9 @@ e2e/
 |---|---|---|
 | `admin-auth` | admin | admin tier gated; `POST /api/v1/admin/messages` never reaches the handler unauthenticated |
 | `admin-cron` | admin | `cleanup-chatlogs` fail-closed without a valid bearer secret |
+| `ngl-indexing` | ngl | canonical landing page, robots directives and non-page responses |
+| `public-analytics-privacy` | public | guestbook callbacks, signed links and referrer privacy |
+| `public-chat-launcher` | public | mobile AI link, desktop panel, hydration and viewport changes |
 | `public-write` | admin | contact / analytics / guestbook schema bounds |
 | `ip-spoofing` | public | client forwarding headers cannot dictate the trusted client IP |
 | `presence` | presence | origin enforcement, oversized frames ignored, `/health` reveals only `{ok:true}` |
@@ -55,7 +63,7 @@ Specs that need a secret skip themselves with the reason printed instead of fail
 - `CRON_SECRET` — authorized-path check for the cron endpoint
 - `PORTFOLIO_WEBHOOK_SECRET` — the whole webhook feature (its server is also not managed by the runner)
 
-Override any base URL with `E2E_ADMIN_URL`, `E2E_PUBLIC_URL`, `E2E_RAG_URL`, `E2E_PRESENCE_URL`, `E2E_WEBHOOK_URL`.
+Override any base URL with `E2E_ADMIN_URL`, `E2E_PUBLIC_URL`, `E2E_NGL_URL`, `E2E_RAG_URL`, `E2E_PRESENCE_URL`, `E2E_WEBHOOK_URL`.
 
 ## Adding a feature
 

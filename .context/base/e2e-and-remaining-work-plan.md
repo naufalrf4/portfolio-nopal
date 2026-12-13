@@ -1,42 +1,18 @@
 # E2E System Adjust + Remaining Work Plan
 
-> Scope keputusan (user, 2026-08-26): **API-only E2E, tanpa browser, untuk local pre-deploy check saja.** Bukan CI, bukan Playwright, bukan full UI coverage. Fokus mengunci perilaku fix keamanan §8 + critical path `.context/base/testing.yaml`.
->
-> Prinsip: `bun test` native + `fetch` global + `node:net`/`child_process` untuk orchestration. **Zero new runtime dependency.** Tidak ada browser, tidak ada test framework eksternal.
+> Suite lokal ini memakai Bun dan fetch untuk pemeriksaan API. Dua fitur Public memerlukan Playwright dan Chromium untuk menguji permintaan analytics dan navigasi chatbot. Jalankan keduanya sebelum rilis tanpa mengubah CI.
 
----
-
-## Bagian A — Sistem E2E (API-only, local pre-deploy)
+## Bagian A — Sistem E2E
 
 ### A.1 Arsitektur
 
-Tambah folder `e2e/` di root (bukan di app, karena test-nya cross-app). Satu runner script + helper bersama + spec per domain. Jalan via `bun test e2e/`. Root orchestration `bun run test:e2e` yang: start service → tunggu sehat → jalan → matikan → exit code benar.
+[`e2e/README.md`](../../e2e/README.md) menjelaskan instalasi, struktur folder dan cara menambah fitur. Setiap folder `e2e/features/<feature>/` berisi `manifest.ts` dan `<feature>.spec.ts`. Runner membaca manifest untuk menentukan layanan yang diperlukan.
 
-```
-e2e/
-  README.md                 # cara jalan, env yang dipakai, cara nambah spec
-  helpers/
-    env.ts                  # baca base URL + token dari env, default localhost ports
-    waitFor.ts              # poll URL sampai 2xx atau timeout
-    http.ts                 # fetch wrapper: json(), expectStatus(), noisy-fail dgn body
-    wsClient.ts             # WS client minimal utk presence (node http Upgrade manual)
-    seed.ts                 # guard: pastikan DB seeded, expose fixture id (guestbook/slot)
-  specs/
-    admin-auth.spec.ts      # critical path: admin tier gating
-    admin-cron.spec.ts      # cron fail-closed (fix §8.1)
-    public-write.spec.ts    # contact/guestbook/analytics bounds (fix §8.2)
-    ip-spoofing.spec.ts     # XFF handling end-to-end (fix §8.1)
-    presence.spec.ts        # WS limits + minimal health (fix §8.1)
-    rag-chat.spec.ts        # /chat /chat/confirm /ingest (fix §8.1)
-    webhook.spec.ts         # body cap + delivery-id sanitization (fix §8.1)
-```
+### A.2 Helper bersama
 
-### A.2 Helper contract (tulis sekali, dipakai semua spec)
-
-- `env.ts` — expose: `ADMIN_URL`(3001), `PUBLIC_URL`(3000), `LINKS_URL`(3002), `NGL_URL`(3003), `RAG_URL`(3005), `PRESENCE_URL`(3006), `CRON_SECRET`, `IP_HASH_SECRET`, `RAG_INGEST_SERVICE_TOKEN`, `INTERNAL_API_TOKEN`, `DEMO_AUTH_PASSWORD`. Semua dari `process.env`, default ke localhost port dev. Tidak hardcode secret; kalau secret wajib kosong → spec itu `skip` dengan pesan jelas (bukan fail semu).
-- `waitFor(url, timeoutMs)` — GET tiap 250ms sampai status <500. Dipakai orchestration sebelum test jalan.
-- `http.ts` — `expectStatus(res, n)` yang kalau gagal melempar error berisi status + body (biar debug cepat), `postJson(url, body, headers)`.
-- `wsClient.ts` — presence butuh WebSocket mentah. Bun punya `WebSocket` global; bungkus jadi `connect(origin)` + `sendJson` + `expectNoClose(ms)` untuk test "frame besar diabaikan tanpa crash". Origin header diset manual untuk test 403.
+- `e2e/helpers/env.ts` membaca URL dan konfigurasi lokal. Jangan menaruh kredensial di spec.
+- `e2e/helpers/services.ts` mendefinisikan perintah startup dan pemeriksaan layanan.
+- `e2e/helpers/http.ts` menangani permintaan HTTP dan pemeriksaan kesehatan. `e2e/helpers/ws.ts` menangani sesi WebSocket Presence.
 
 ### A.3 Spec per domain — apa yang dikunci (mengunci fix §8, bukan nulis ulang unit test)
 
@@ -74,25 +50,23 @@ e2e/
    - POST dengan `Content-Length` > 5MiB → ditolak sebelum baca body (mengunci body cap §8.1).
    - (Unit untuk SHA-256 delivery-id sudah cukup di level kode; E2E cukup cap + auth fail tanpa signature valid.)
 
-### A.4 Orchestration — `bun run test:e2e`
+8. **public-analytics-privacy** memeriksa URL, label dan referrer pada permintaan analytics lokal.
+9. **public-chat-launcher** memeriksa tautan ke `/ai-chatbot` di bawah 1024 px, panel desktop dan perubahan ukuran layar tanpa mengirim pesan.
+10. **ngl-indexing** memeriksa bahwa hanya halaman utama NGL yang boleh diindeks.
 
-Tambah `scripts/test-e2e.ts` (Bun) + script root:
+### A.4 Menjalankan suite
 
-- **Strategi start:** pakai `start-dev.sh` yang sudah ada (start semua app) **atau** start per-service lewat `docker compose`/`bun run dev`. Pilih yang paling sedikit duplikasi: panggil `start-dev.sh` di background, poll health endpoint, jalan, `pkill` anak-anaknya.
-- **Health poll:** public:3000 (200), links:3002 (200), admin:3001 (307 root OK sebagai "up"), rag:3005 `/health`, presence:3006 `/health`. **Catatan:** admin tidak punya `/api/health` — poll root 307 sebagai sinyal up; jangan invent endpoint baru.
-- **Seed:** jalankan `bun run docker:dev:seed` (bukan reset) sebelum test kalau DB belum seeded; fixture id diambil lewat query langsung oleh `helpers/seed.ts`. Guard: kalau DB tidak reachable, skip spec yang butuh data dengan pesan.
-- **Exit code:** non-zero kalau ada spec gagal; print ringkasan per-spec.
-- **Timeout global:** mis. 120s; tiap fetch punya timeout sendiri supaya tidak hang.
+`bun run test:e2e` menjalankan `e2e/runner.ts`. Runner menggunakan kembali layanan yang sehat dan hanya menghentikan layanan yang dimulainya. Gunakan `bun run test:e2e:specs` jika semua layanan sudah berjalan.
 
-`package.json` root tambah:
-```jsonc
-"test:e2e": "bun run scripts/test-e2e.ts",
-"test:e2e:specs-only": "bun test e2e/specs"   // kalau service sudah jalan manual
+Untuk kedua fitur browser tanpa Admin, mulai Public dengan data contoh. Jika Public sudah berjalan, pastikan proses tersebut juga memakai `PUBLIC_MOCK_DATA=true`.
+
+```bash
+PUBLIC_MOCK_DATA=true bun run test:e2e public-analytics-privacy public-chat-launcher
 ```
 
 ### A.5 Yang **sengaja tidak** dikerjakan (YAGNI / di luar scope)
 
-- Tidak ada Playwright/browser — keputusan user.
+- Pengujian browser terbatas pada privasi analytics dan perilaku tombol chatbot Public.
 - Tidak ada CI workflow — keputusan user (local pre-deploy saja). Kalau nanti mau CI, tinggal panggil `bun run test:e2e` di GitHub Actions.
 - Tidak mengunci ipHash HMAC lewat E2E (butuh DB read; sudah di-cover unit di `hash.ts` via runtime check).
 - Tidak load-test presence participant cap / rag concurrency — butuh harness terpisah.
@@ -100,8 +74,9 @@ Tambah `scripts/test-e2e.ts` (Bun) + script root:
 
 ### A.6 Acceptance criteria E2E
 
-- `bun run test:e2e` dari keadaan service mati → start semua, semua spec hijau atau ter-skip dgn alasan, exit 0, service mati lagi.
+- `bun run test:e2e` dari keadaan service mati → start service yang diperlukan, semua spec hijau atau ter-skip dgn alasan, exit 0, service mati lagi.
 - Salah satu fix §8 di-regress (mis. hapus guard cron) → spec terkait merah, exit non-zero.
+- Instal Chromium dengan `bun x playwright install chromium` atau tentukan `CHROME_BIN`. Pastikan `public-analytics-privacy` dan `public-chat-launcher` sama-sama lulus pada Public lokal. Hasil yang dilewati karena layanan tidak tersedia belum membuktikan perilaku browser.
 - Tidak menambah dependency runtime baru; `bun install` tidak berubah kecuali (mungkin) tidak sama sekali.
 - Dokumentasi jalan di `e2e/README.md` + ringkas di root `README.md`/`testing.yaml`.
 
