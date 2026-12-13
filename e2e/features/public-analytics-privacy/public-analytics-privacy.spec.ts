@@ -55,7 +55,7 @@ describe.if(ready)('Public analytics privacy', () => {
         data: { url: home, label: '/file' },
       });
 
-      const label = 'Data: C#.NET API · Issue #42 · #1 Pick';
+      const label = 'Data: C#.NET API · C++/C# · Issue #42 · #1 Pick';
       const labeled = await capture(() =>
         page.evaluate((label) => {
           const trigger = document.createElement('button');

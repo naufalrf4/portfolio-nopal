@@ -4,6 +4,12 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Release the responsive Public chat launcher
+
+- The floating launcher links to [the AI page](https://naufalrf.net/ai-chatbot) below 1024 px. On larger screens the button becomes available after hydration and opens the chat panel in place. A new `public-chat-launcher` Playwright spec covers mobile navigation, desktop interaction and resizing.
+- Following owner approval, Public `9abcb74` was deployed directly to `naufalrf-public` as [4720e436](https://4720e436.naufalrf-public.pages.dev/). The Git preview was skipped. GitHub `main` is still `eb9e9c6`. A later push to `main` will deploy that branch again, so ensure it includes the launcher changes. Links and NGL production remained unchanged.
+- Verified the production domain at 390 and 1366 px, keyboard focus, and both AI path spellings. Local checks covered 320, 390, 768, 1023, 1024 and 1366 px with delayed chat code. The three root E2E specs passed 57 assertions. No chat message was sent.
+
 ### 2026-12-13 — Review Cloudflare Pages independently
 
 - [Public](https://github.com/naufalrf4/portfolio-public/pull/1), [Links](https://github.com/naufalrf4/portfolio-links/pull/1) and [NGL](https://github.com/naufalrf4/portfolio-ngl/pull/1) use separate Pages projects. They rely on existing Admin HTTP APIs and Presence. Their release does not require the outbox migrations. Public and NGL need Turnstile for submissions.

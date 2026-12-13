@@ -1,8 +1,8 @@
 # Local E2E checks
 
-The API checks use Bun, fetch and WebSocket. The `public-analytics-privacy` feature uses Playwright with Chromium to inspect outgoing analytics requests before they reach Admin.
+The API checks use Bun, fetch and WebSocket. The `public-analytics-privacy` and `public-chat-launcher` features use Playwright with Chromium to inspect analytics requests and exercise chat navigation without sending messages.
 
-Before running `public-analytics-privacy` without Admin, stop any running Public server and restart it with `PUBLIC_MOCK_DATA=true`; the runner reuses healthy servers and cannot change the environment of an already running process.
+Before running either browser feature without Admin, stop any running Public server and restart it with `PUBLIC_MOCK_DATA=true`; the runner reuses healthy servers and cannot change the environment of an already running process.
 
 ## Browser setup
 
@@ -12,7 +12,7 @@ From the workspace root, run `bun install --frozen-lockfile` and `bun run instal
 
 ```bash
 bun run test:e2e                 # start missing services per feature, run everything, clean up
-PUBLIC_MOCK_DATA=true bun run test:e2e public-analytics-privacy
+PUBLIC_MOCK_DATA=true bun run test:e2e public-analytics-privacy public-chat-launcher
 bun run test:e2e admin-cron      # one feature only
 bun run test:e2e rag-chat presence
 bun run test:e2e:specs           # services already running, skip orchestration
@@ -47,6 +47,7 @@ e2e/
 | `admin-cron` | admin | `cleanup-chatlogs` fail-closed without a valid bearer secret |
 | `ngl-indexing` | ngl | canonical landing page, robots directives and non-page responses |
 | `public-analytics-privacy` | public | guestbook callbacks, signed links and referrer privacy |
+| `public-chat-launcher` | public | mobile AI link, desktop panel, hydration and viewport changes |
 | `public-write` | admin | contact / analytics / guestbook schema bounds |
 | `ip-spoofing` | public | client forwarding headers cannot dictate the trusted client IP |
 | `presence` | presence | origin enforcement, oversized frames ignored, `/health` reveals only `{ok:true}` |
