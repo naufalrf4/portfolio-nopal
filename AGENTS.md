@@ -67,6 +67,7 @@ Authoritative AI control contract for this repository.
 
 ## 8. Self-Learn and Learned Rules
 
+- After `pg_restore --no-acl`, follow the Admin README restore gate. Replay the `0026` revocations even if Drizzle already recorded them and check both runtime logins with `scripts/verify-rag-restore.sql` in Admin.
 - Self-learn: add a short factual rule here when a task reveals a recurring repo quirk, boundary, command caveat, or security constraint that future agents would otherwise rediscover.
 - Root `README.md` must not describe RAG as API-only; RAG is a direct database actor plus an Admin internal API consumer.
 - Public, Links, and NGL are standalone apps, but they are not allowed to bypass Admin for database access. Any public guestbook identity sync must verify Admin's signed guestbook token and resolve the database user from its signed subject; never upsert by client-submitted email/name/image.

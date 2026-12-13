@@ -43,6 +43,7 @@ current_observations:
 
 recommended_hardening_from_user_direction_and_reference_research:
   - Use distinct Postgres roles for Admin, RAG, and migrations; do not share a single super-role.
+  - Verify restored Admin and RAG roles cannot directly execute revision functions or write the revision registry. Follow the restore gate in apps/admin/README.md.
   - Keep Public, Links, and NGL on API-only access.
   - Scope RAG database access to approved schemas/tables and least privilege.
   - Prefer connection pooling for direct actors.

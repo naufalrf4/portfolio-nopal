@@ -4,6 +4,12 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Restore RAG function permissions after an archive import
+
+- Admin `f8fb19a` adds migration `0026` and an explicit runtime privilege check. Restore with application access blocked, replay the revocations even when already journaled, and run the Admin README checks against the target using its owner and both runtime logins.
+- On disposable PostgreSQL 18.6, a `--no-acl` restore passed journal verification yet allowed a runtime login to call the revision helper. After replay, both runtime logins received SQLSTATE 42501. Attaching either trigger to another table and writing the registry directly also failed. The probe rejected an extra grant and a disabled trigger.
+- The phased restore and mixed-version CRUD suite preserved six original events with identical IDs and payloads and two registry rows. Upgrades from `0024` and `0025` and a restore of already journaled `0026` verified 27/27. Admin passed 214 tests, typecheck and focused lint. Production backup and restore remain unverified.
+
 ### 2026-12-13 — Guard the migration against bad time zones and conflicting connection options
 
 - Admin `6db7df0` catches SQLSTATE class 22 at the timestamp cast, including the reproduced `22023` unknown time zone. Migration `0025` creates and drops the parser in its own transaction. The regression probe retained four events and registered only the valid revision under a non-superuser without database `TEMP` privileges.
