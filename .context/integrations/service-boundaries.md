@@ -16,7 +16,8 @@
 - `apps/public-astro`, `apps/links-astro`, and `apps/ngl-svelte` -> `apps/live-presence` websocket rooms for cross-project presence
 - `apps/links-astro/src/lib/api.ts` -> Admin public about and links endpoints
 - `apps/ngl-svelte/src/lib/api.ts` -> Admin public messages endpoint
-- `apps/admin/src/lib/services/ragIngest.ts` -> RAG `/ingest` endpoint using `X-Service-Token` carrying `RAG_INGEST_SERVICE_TOKEN` (env alias `ADMIN_SERVICE_TOKEN` also accepted)
+- `apps/admin/src/lib/services/ragIngest.ts` -> RAG `/ingest` endpoint using `X-Service-Token` carrying `RAG_INGEST_SERVICE_TOKEN` (env alias `ADMIN_SERVICE_TOKEN` also accepted), plus an outbox idempotency key and source revision for replay/stale-write protection
+- Admin content writes enqueue RAG ingest/delete payloads through the database trigger into `integration_outbox`; the Admin cron dispatcher delivers them with a source revision and idempotency key. Email payloads use the same outbox and are inserted in the same transaction as contact/booking/reply changes.
 - `apps/rag-service/src/admin-client.ts` -> Admin internal APIs using `X-Service-Token` carrying `ADMIN_INTERNAL_API_TOKEN`
 
 ## Boundary rules
