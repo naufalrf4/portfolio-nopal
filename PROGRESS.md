@@ -4,6 +4,12 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Check database isolation and shared dispatch
+
+- Reproduced a false pass on Admin `492338d` at 28/28 with CONNECT inherited only from PUBLIC. Admin `7f261fa` rejects default and explicit PUBLIC access, grantable runtime CONNECT and role memberships in either direction. First preflight and the isolated handoff check reject other non-superuser access and active clients. Startup requires direct grants. On disposable PostgreSQL 18.6 the role suite, phased restore, documented DBA proposal and read-only backlog query passed. Admin passed 218 tests, typecheck and focused ESLint.
+- The local Docker rehearsal on PostgreSQL 17.10 with pgvector 0.8.2 verified 36 scoped transfers, isolated object grants, 28/28 and repeat startup. Candidate Admin and previous GHCR Admin `89c7949` both read a project under the restricted login. A single authenticated cron call moved all four fixture deliveries from pending to one failed attempt each. The lab supplied no Telegram, push or SMTP credentials and no RAG listener for that probe. No provider delivery was tested.
+- The [cutover guide](README.md#database-role-cutover) now covers the shared notification pause, two-phase connection grants and separate local and published rehearsals. The script rejected a TCP Docker endpoint, an unhealthy RAG returning 503 and the prior Admin supplied as the candidate. That Admin attempted only Telegram and Web Push. Local rendering against deployment base `b008ff3` verified five pins and dispatch profile selection. GHCR lookup found the prior migrator and returned not found for both Admin `7f261fa` tags and RAG `42d0acf`. Production permissions and backup recovery remain unverified. No CI, deployment, production or credential changes.
+
 ### 2026-12-13 — Rehearse the image cutover from the shared owner
 
 - Admin `492338d` adds a read-only ownership proposal for the `0018` baseline. Preflight rejects ownership drift, runtime-owned types and grantable schema usage. Admin passed 218 tests, typecheck, focused ESLint and the PostgreSQL 18.6 role and phased restore tests.
