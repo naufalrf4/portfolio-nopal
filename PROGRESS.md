@@ -4,6 +4,12 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Follow up on durable outbox PR review
+
+- Admin migration `0023` reapplies the outbox trigger and installs a `BEFORE UPDATE` revision trigger so an already-migrated database receives the slug-rename fix and the outbox revision matches the revision exported to RAG. Knowledge indexing confirmation now updates `indexed` only when the event revision still matches the document. Pushed Admin `94d0680` and RAG `24c4f2e` to their PR branches.
+- Added stable client `Idempotency-Key` values for contact replies, made optional notification preference reads best effort after visitor persistence, and documented transactional data-only restore and `pg_restore --no-comments` phased restore. The outbox check is exposed as `bun run db:test-outbox`; no CI workflow was changed.
+- PostgreSQL 18.6 loopback proof passed Admin migration/verification (24/24), outbox slug rename, mixed-version role write, source revision equality, unsafe data-only detection, and trigger-disabled restore. A custom-format phased restore ended with all three triggers enabled and no synthetic events; the old Admin migrator also succeeded against the forward schema while old `db:verify` rejected the newer schema as expected. RAG repository tests passed 94/94 with both database URLs pointed at the disposable pgvector database. All three PRs' latest hosted checks were green before these edits; hosted review/check reruns remain pending for the new heads.
+
 ### 2026-12-13 | Local integration complete
 
 - Confirmed the handoff of the 12 Public edits on `3998aef` and the root analytics spec, manifest and README. Preserved prior commits and reviewed the portfolio claims against Admin seed content.
@@ -21,7 +27,7 @@ Use `main` as the base for every submodule PR. Merge Admin before RAG; Links, NG
 - **Links: `feat/links-profile-typecheck` → `main`**. Title: `feat(links): refresh profile and typecheck Bun tests`. Body: Refresh profile/experience presentation and keep shared Bun test files in TypeScript checking by pinning the app's Bun types. Verification: `bun test` (65), `bunx tsc --noEmit`, Node and Cloudflare builds.
 - **NGL: `feat/ngl-indexing` → `main`**. Title: `feat(ngl): index the public landing page only`. Body: Add canonical/index metadata for the public root and return noindex headers on non-root, failed, and non-HTML responses. Verification: `bun test` (65), `bun run check`, `bun run lint`, Node and Cloudflare builds; root E2E verifies landing and 404 behavior.
 - **Public: `naufalrf4/profile-intro-modal` → `main`**. Title: `feat(public): refine portfolio home and protect analytics privacy`. Body: Lead with selected projects, simplify responsive navigation and profile modal, retain accurate project claims, validate Bun test types, and remove query/fragment credentials and referrers from first-party analytics. Verification: `bun test` (68), `bunx tsc --noEmit`, isolated frozen install, Node and Cloudflare builds, and the root browser privacy E2E.
-- **Root: `naufalrf4/investigate-portfolio-architecture-map` → `main`, after all submodule PRs**. Title: `chore: integrate portfolio fixes and public indexing checks`. Body: Pin the reviewed Admin, RAG, Links, NGL, and Public commits; document local test/browser setup and add NGL indexing and Public analytics privacy E2E checks. This root branch has eight commits beyond `origin/main`; review its complete diff, including the existing Admin pin commits, as one integration PR. Verification: run `bun run test:e2e ngl-indexing public-analytics-privacy` with Chromium and `PUBLIC_MOCK_DATA=true`, then review root `git diff origin/main...HEAD`.
+- **Root PR #1: `naufalrf4/investigate-portfolio-architecture-map` → `main`**. Title: `chore: pin durable Admin and RAG outbox`. It currently has 12 commits beyond `origin/main` and pins Admin `94d0680`, RAG `24c4f2e`, Links, NGL, and Public. Review its complete diff as one integration PR. Verification: run `bun run test:e2e ngl-indexing public-analytics-privacy` with Chromium and `PUBLIC_MOCK_DATA=true`, then review root `git diff origin/main...HEAD`.
 
 ### 2026-12-13 — Address outbox and RAG ingestion review findings
 
