@@ -1530,3 +1530,10 @@ Juga diverifikasi di QA akhir: toggle Events (Telegram per event type) benar-ben
 
 - Removed the extra disclosure paragraph beneath the NGL anonymous-message form. A source search found no matching user-facing disclosure in the other apps.
 - Verification: NGL `bun run check` reports zero diagnostics; `bun run lint` passes; repository diff is limited to the removed paragraph.
+
+## 2026-12-13 — Bound Admin revision-registry migration locks
+
+- Updated Admin migration `0025` to cap lock waits at five seconds, hold read-compatible `SHARE` locks through registry backfill, and request `ACCESS EXCLUSIVE` only for the final source-trigger replacement. Invalid/non-finite manual outbox revisions are skipped safely and retained; source/RAG `infinity` revisions are excluded from registry backfill, while Admin/RAG shared validators reject both infinity spellings.
+- Documented the `pg_stat_activity`/`pg_locks` long-transaction preflight, write-pause window, safe timeout rollback, retry sequence, and successful-migration verification. Kept rollback guidance on the forward schema and the new Admin migrator; production backup/restore remains a rollout blocker.
+- Disposable PostgreSQL 18.6 proof: a long reader held `AccessShareLock`; migration failed at the five-second `ACCESS EXCLUSIVE` timeout, left no registry table or migration record, and preserved the reader. After the reader ended, retry applied and verified migration 0025; three malformed/non-finite outbox events remained intact and were omitted from the registry, and a RAG-only tombstone fenced a recreated project revision. PostgreSQL outbox checks passed for mixed-version writes, slug rename, outbox-retention recreation, concurrent delete/recreate, and restore detection/recovery.
+- Validation: Admin typecheck passed; Admin tests 211/211, RAG tests 96/96, RAG typecheck/build, root source-revision contract tests 6/6, and PostgreSQL migration/outbox checks passed. The old Admin migrator could not run against the forward schema in the disposable rollback probe; no rollback runtime was changed. No CI, production, merge, or deployment action was performed.
