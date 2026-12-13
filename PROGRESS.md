@@ -4,6 +4,13 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Rehearse the image cutover from the shared owner
+
+- Admin `492338d` adds a read-only ownership proposal for the `0018` baseline. Preflight rejects ownership drift, runtime-owned types and grantable schema usage. Admin passed 218 tests, typecheck, focused ESLint and the PostgreSQL 18.6 role and phased restore tests.
+- The [Docker rehearsal](scripts/test-db-cutover.sh) used an isolated network, PostgreSQL 17.10 and pgvector 0.8.2. It ran GHCR Admin and migrator `89c7949`, GHCR RAG `00444f8`, and locally built migrator `492338d` and RAG `42d0acf`. Before transfer, the new login could not access Drizzle. A mixed-owner fixture was rejected. After 36 targeted transfers, the journal sequence followed its table and an unrelated table retained its original owner. Verification rejected missing CONNECT and missing grants. The approved fixture grants allowed 28/28, including a second pass through bootstrap and migration.
+- The previous verifier rejected the newer journal with `AHEAD`. The previous Admin image read a project with the restricted login. The previous RAG image recorded two failed runs without a key for repeated missing-project requests and returned 400 on deletion. Updated RAG returned 200 twice for the same delete, with one completed run and one tombstone.
+- The unrendered template failed pin validation as intended. A rendered fixture passed all five pin checks, service ordering, opt-in dispatch, missing-variable cases and simulated first-start failure cleanup. GHCR lookup for the PR migrator tag returned not found. The local image is rehearsal evidence only. Production ownership, journal, credentials, backup recovery and published release images remain unverified. No deployment or CI changes.
+
 ### 2026-12-13 — Separate database logins for the image stack
 
 - Read-only Dokploy inspection confirmed Portfolio Platform uses `portfolio-deploy/main` at `b008ff3` with auto-deploy enabled. Healthy GHCR images were Admin `89c7949`, RAG `00444f8` and Presence `dae7421`. The matched database container used pgvector 0.8.2 on PostgreSQL 17. The stack still supplied shared database credentials. Only a production environment was listed for Portfolio. The deployed Admin source ends at migration `0018`. This does not establish the journal state on any live or independent staging database.

@@ -161,11 +161,50 @@ Dokploy at `cloud.nrflabs.net` deploys immutable GHCR images from `portfolio-dep
 
 #### Database role cutover
 
-The [image-only Compose patch](docker/portfolio-deploy-role-split.patch) is a review artifact against [portfolio-deploy at b008ff3](https://github.com/naufalrf4/portfolio-deploy/tree/b008ff3b9fe869dba6dce198a2cb1468e0dc85db). It leaves image pins untouched. **Do not promote it standalone.** The old migrator lacks `db:preflight`. Review with `git apply --check` in a separate deployment checkout. Require approved immutable Admin, migrator and RAG pins, a verified isolated backup restore and owner approval for the database and credential changes before promotion.
+The [image-only Compose template](docker/portfolio-deploy-role-split.patch) targets [portfolio-deploy at b008ff3](https://github.com/naufalrf4/portfolio-deploy/tree/b008ff3b9fe869dba6dce198a2cb1468e0dc85db). **Keep it off the auto-deploy branch during preparation.** Owner approval is required for the role transition, object ownership, grants, credentials, maintenance window and eventual promotion. A successful restore of an approved backup in isolation is still required. The fixture below cannot establish the live journal or prove backup recovery.
 
-1. Follow the [Admin permission gate](apps/admin/README.md#permission-gate-for-upgrades-and-restores). Use three distinct logins. The migration login is confined to the migration, verification and bootstrap jobs. Configure the six role and password inputs shown in [.env.docker.prod.example](.env.docker.prod.example) in the protected environment. Percent-encode password components once. No service falls back to the shared Postgres credentials.
-2. During the first cutover stop clients, including dispatch and old sessions. Run preflight, bootstrap and migration with the new images. Have the owner apply only approved grants on the migrated objects. Verify both runtime logins before starting services. Do this before enabling automatic startup. Missing grants must block startup.
-3. The [Compose dependency order](https://docs.docker.com/compose/how-tos/startup-order/) requires successful verification before either runtime starts and health from both services before dispatch. For rollback stop dispatch, rerun the new verifier and change only the Admin runtime image. Preserve restricted credentials, schema, migrator, verifier and RAG. Never roll back the entire deployment commit to recover Admin.
+**1. Verify release images.** PR builds produce [build records](https://docs.docker.com/build/ci/github-actions/build-summary/). The [Admin](https://github.com/naufalrf4/portfolio-admin/blob/492338d6c1f75910be5fd2c72b55f17da74cbe81/.github/workflows/image.yml) and [RAG](https://github.com/naufalrf4/portfolio-rag/blob/42d0acf37070dcf0e8a04523c6b0002578b6997e/.github/workflows/image.yml) workflows skip registry pushes for pull requests. Wait for approved application releases and their successful registry publications. Use the full **published** Git SHAs. The Admin runtime and migrator must come from the same release. Do not use a PR SHA, a floating tag or a local image ID for promotion.
+
+From this repository, set `DEPLOY_CHECKOUT` to a clean, separate checkout at the reviewed base. The following Bash commands only inspect manifests and prepare a local diff. Record the manifest digests and reconcile them with the published builds.
+
+```bash
+set -euo pipefail
+[[ $ADMIN_SHA =~ ^[0-9a-f]{40}$ && $RAG_SHA =~ ^[0-9a-f]{40}$ ]]
+[[ $(git -C "$DEPLOY_CHECKOUT" rev-parse HEAD) == b008ff3b9fe869dba6dce198a2cb1468e0dc85db ]]
+[[ -z $(git -C "$DEPLOY_CHECKOUT" status --porcelain) ]]
+for image in "portfolio-admin:$ADMIN_SHA" "portfolio-admin-migrator:$ADMIN_SHA" "portfolio-rag:$RAG_SHA"; do
+  docker buildx imagetools inspect "ghcr.io/naufalrf4/$image"
+done
+sed -e "s/__ADMIN_SHA__/$ADMIN_SHA/g" -e "s/__RAG_SHA__/$RAG_SHA/g" \
+  docker/portfolio-deploy-role-split.patch | git -C "$DEPLOY_CHECKOUT" apply -
+bash "$DEPLOY_CHECKOUT/scripts/validate-image-pins.sh"
+docker compose --env-file "$DEPLOY_CHECKOUT/.env.example" -f "$DEPLOY_CHECKOUT/docker-compose.yml" --profile dispatch config --quiet
+```
+
+**2. Rehearse.** With the prior three GHCR images and PostgreSQL image listed in [the disposable test](scripts/test-db-cutover.sh) pulled locally, run the following before release. The script uses an internal Docker network, generated test logins and no published ports. Before publication use locally built Admin `migrator` and RAG `prod` targets as its arguments. Repeat with the release images after publication.
+
+```bash
+bash scripts/test-db-cutover.sh "ghcr.io/naufalrf4/portfolio-admin-migrator:$ADMIN_SHA" "ghcr.io/naufalrf4/portfolio-rag:$RAG_SHA"
+```
+
+**3. Prepare the database before the first automatic startup.** In the approved window, freeze deployment changes and stop dispatch, cron, Admin, RAG and old database sessions. Follow the [Admin handoff procedure](https://github.com/naufalrf4/portfolio-admin/blob/492338d6c1f75910be5fd2c72b55f17da74cbe81/README.md#handoff-from-one-shared-owner-at-0018) to inventory the actual baseline and transfer only the approved objects. A different baseline or a draft `0025` requires a separate review. Set the six role and password inputs in the protected environment as shown in [.env.docker.prod.example](.env.docker.prod.example). Percent-encode passwords once. Keep the `dispatch` profile off.
+
+Run these jobs individually from the reviewed candidate checkout on an approved maintenance host with private database access. Use the protected environment supplied by the operator. Do not trigger Dokploy or run the combined migration helper for this first pass. The grant step must happen between migration and verification.
+
+```bash
+set -euo pipefail
+candidate=(docker compose --env-file "$PROTECTED_ENV" -f "$DEPLOY_CHECKOUT/docker-compose.yml")
+"${candidate[@]}" pull admin-preflight rag-bootstrap admin-migrate admin-verify
+"${candidate[@]}" run --rm --no-deps admin-preflight
+"${candidate[@]}" run --rm --no-deps rag-bootstrap
+"${candidate[@]}" run --rm --no-deps admin-migrate
+```
+
+Stop here for the DBA to apply the reviewed table grants, then allow both restricted logins to connect on the maintenance network. Run `"${candidate[@]}" run --rm --no-deps admin-verify` and the Admin README probes as each login. Require 28/28 and verified runtime privileges. Stop on failure, preserve the current schema and correct the cause before retrying.
+
+**4. Promote in stages.** Only after approval and successful verification may the reviewed candidate reach `portfolio-deploy/main`. Its [Compose dependencies](https://docs.docker.com/compose/how-tos/startup-order/) repeat the jobs before starting Admin and RAG. Confirm both image digests and health, a database-backed Admin response and the new RAG ingest contract before enabling the `dispatch` profile in a separate controlled rollout. The old RAG health endpoint also returns 200. Verify queue progress after enabling dispatch.
+
+**Rollback.** Before ownership or schema changes, abort and retain the previous deployment. Once ownership changes begin, keep clients stopped if a gate fails. After migration, stop dispatch and keep its profile disabled. Run the current verifier. Prepare a new deployment revision changing only the Admin runtime pin to the previously tested `89c7949bda843e16bdf7f4b47a0b7845b4e6574f`. Retain the restricted logins, updated RAG and bootstrap, new migrator, verifier and schema. Check Admin reads again and leave queued events intact for the forward rollout. Reverting the whole deployment restores an incompatible verifier that reports `AHEAD`. If the current verifier or previous Admin fails, keep traffic closed and escalate for reviewed recovery.
 
 ### Time
 

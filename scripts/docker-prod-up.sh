@@ -70,6 +70,11 @@ rollback() {
   done
 
   if [ "${#restore[@]}" -eq 0 ]; then
+    local -a started=()
+    for svc in "${TARGETS[@]}"; do
+      if [ -z "${PREVIOUS_IMAGE[$svc]:-}" ]; then started+=("$svc"); fi
+    done
+    if [ "${#started[@]}" -gt 0 ]; then compose stop "${started[@]}" || return 1; fi
     echo "no safe runtime rollback available; inspect services before retry" >&2
     return 1
   fi
