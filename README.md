@@ -157,7 +157,15 @@ scripts/              Docker and deployment orchestration
 
 ### Deployment
 
-Production deployment is managed by Dokploy at `cloud.nrflabs.net` and targets its configured remote server. The existing Portfolio stack now points to `portfolio-deploy` and keeps its project, environment, Admin domain, server, and PostgreSQL. Its first deployment from the new source is pending in Dokploy's queue. The Compose dependency graph gates Admin/RAG runtime on RAG bootstrap and Admin migration success. Presence is routed under the Admin domain; no DNS changes are needed.
+Dokploy at `cloud.nrflabs.net` deploys immutable GHCR images from `portfolio-deploy/main` using `docker-compose.yml`. Auto-deploy is enabled. This repository's `docker-compose.prod.yml` and helper scripts are for manual local rehearsal. The development reset uses a shared login and cannot establish runtime privilege separation. Presence stays under the Admin domain.
+
+#### Database role cutover
+
+The [image-only Compose patch](docker/portfolio-deploy-role-split.patch) is a review artifact against [portfolio-deploy at b008ff3](https://github.com/naufalrf4/portfolio-deploy/tree/b008ff3b9fe869dba6dce198a2cb1468e0dc85db). It leaves image pins untouched. **Do not promote it standalone.** The old migrator lacks `db:preflight`. Review with `git apply --check` in a separate deployment checkout. Require approved immutable Admin, migrator and RAG pins, a verified isolated backup restore and owner approval for the database and credential changes before promotion.
+
+1. Follow the [Admin permission gate](apps/admin/README.md#permission-gate-for-upgrades-and-restores). Use three distinct logins. The migration login is confined to the migration, verification and bootstrap jobs. Configure the six role and password inputs shown in [.env.docker.prod.example](.env.docker.prod.example) in the protected environment. Percent-encode password components once. No service falls back to the shared Postgres credentials.
+2. During the first cutover stop clients, including dispatch and old sessions. Run preflight, bootstrap and migration with the new images. Have the owner apply only approved grants on the migrated objects. Verify both runtime logins before starting services. Do this before enabling automatic startup. Missing grants must block startup.
+3. The [Compose dependency order](https://docs.docker.com/compose/how-tos/startup-order/) requires successful verification before either runtime starts and health from both services before dispatch. For rollback stop dispatch, rerun the new verifier and change only the Admin runtime image. Preserve restricted credentials, schema, migrator, verifier and RAG. Never roll back the entire deployment commit to recover Admin.
 
 ### Time
 

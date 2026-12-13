@@ -50,20 +50,27 @@ cleanup() {
 trap cleanup EXIT
 
 rollback() {
-  echo "deploy failed: rolling back to previously running images" >&2
-
-  local pinned=0
+  # Database changes are forward-only. Never restart an old verifier or RAG,
+  # or enable dispatch against the previous Admin.
+  local -a restore=()
   printf 'services:\n' >"$ROLLBACK_FILE"
   for svc in "${TARGETS[@]}"; do
+    if [[ " ${TARGETS[*]} " == *" admin "* && "$svc" != admin ]]; then continue; fi
+    case "$svc" in
+      rag|rag-bootstrap|admin-migrate|admin-verify|notification-dispatch) continue ;;
+    esac
     local image="${PREVIOUS_IMAGE[$svc]:-}"
     [ -n "$image" ] || continue
+    if [ "$svc" = admin ]; then
+      compose stop notification-dispatch || return 1
+      compose run --rm --no-deps admin-verify || return 1
+    fi
     printf '  %s:\n    image: %s\n' "$svc" "$image" >>"$ROLLBACK_FILE"
-    pinned=1
+    restore+=("$svc")
   done
 
-  if [ "$pinned" -eq 0 ]; then
-    echo "no previously running images to roll back to; stopping failed services" >&2
-    compose stop "${TARGETS[@]}" || true
+  if [ "${#restore[@]}" -eq 0 ]; then
+    echo "no safe runtime rollback available; inspect services before retry" >&2
     return 1
   fi
 
@@ -71,8 +78,8 @@ rollback() {
     --env-file "$ENV_FILE" \
     -f "$ROOT_DIR/docker-compose.prod.yml" \
     -f "$ROLLBACK_FILE" \
-    up -d --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${TARGETS[@]}"; then
-    echo "rollback complete: services restored to previous images" >&2
+    up -d --no-deps --no-build --wait --wait-timeout "$WAIT_TIMEOUT" "${restore[@]}"; then
+    echo "restored ${restore[*]}; keep dispatch stopped until the forward rollout" >&2
   else
     echo "ROLLBACK DEGRADED: previous images did not become healthy either; prod needs manual attention" >&2
     compose ps >&2 || true
@@ -81,6 +88,14 @@ rollback() {
   return 1
 }
 
+for svc in "${TARGETS[@]}"; do
+  case "$svc" in
+    admin|rag|admin-cron|notification-dispatch|public|links|ngl)
+      compose build admin-verify
+      break
+      ;;
+  esac
+done
 for svc in "${TARGETS[@]}"; do
   compose build "$svc"
 done

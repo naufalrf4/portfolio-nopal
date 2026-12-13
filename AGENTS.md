@@ -67,7 +67,7 @@ Authoritative AI control contract for this repository.
 
 ## 8. Self-Learn and Learned Rules
 
-- For upgrade and restore, follow the Admin README permission gate with both runtime role names. Isolate the target before `pg_restore --no-acl`, replay `0026` even if journaled and verify both roles before allowing connections. Start updated RAG and verify readiness before enabling Admin outbox dispatch.
+- For upgrade and restore, follow the Admin README permission gate with distinct `MIGRATION_ROLE`, `ADMIN_APP_ROLE` and `RAG_APP_ROLE`. Preflight the 0025 digest before bootstrap and migration. Isolate the target before `pg_restore --no-acl`, replay `0026` even if journaled and run `db:verify-restore` before allowing connections. Require `db:verify` and both runtime health checks before dispatch. Dokploy auto-deploys `portfolio-deploy/main`, so keep proposed image-stack changes off that branch pending approval.
 - Self-learn: add a short factual rule here when a task reveals a recurring repo quirk, boundary, command caveat, or security constraint that future agents would otherwise rediscover.
 - Root `README.md` must not describe RAG as API-only; RAG is a direct database actor plus an Admin internal API consumer.
 - Public, Links, and NGL are standalone apps, but they are not allowed to bypass Admin for database access. Any public guestbook identity sync must verify Admin's signed guestbook token and resolve the database user from its signed subject; never upsert by client-submitted email/name/image.

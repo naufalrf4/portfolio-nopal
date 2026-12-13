@@ -4,6 +4,12 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Separate database logins for the image stack
+
+- Read-only Dokploy inspection confirmed Portfolio Platform uses `portfolio-deploy/main` at `b008ff3` with auto-deploy enabled. Healthy GHCR images were Admin `89c7949`, RAG `00444f8` and Presence `dae7421`. The matched database container used pgvector 0.8.2 on PostgreSQL 17. The stack still supplied shared database credentials. Only a production environment was listed for Portfolio. The deployed Admin source ends at migration `0018`. This does not establish the journal state on any live or independent staging database.
+- Admin `84b0f71` requires three separate logins, checks the journal and rejects draft `0025` hashes before migration. Its offline grant proposal is subject to owner review. The proposed [deployment patch](docker/portfolio-deploy-role-split.patch) applied cleanly to an isolated copy of `b008ff3` and preserved all five immutable pins. Both Compose files passed config, credential separation, startup ordering and eight missing-input cases each. A stubbed Docker CLI confirmed migration ordering, preflight failure and Admin-only rollback with the current verifier.
+- Disposable PostgreSQL 18.6 passed fresh install, upgrade from `0018` to 28/28, phased restore with revocation replay, SCRAM role checks, outbox and trigger tests. The old Admin Drizzle code emitted four events on insert, rename and delete. Compiled RAG bootstrap and current repository replacement, duplicate, deletion and stale delivery checks passed with their assigned logins. Admin passed 218 tests, typecheck and focused lint. No deployment, production database, credentials or CI changes. Owner approval, production backup recovery proof and image promotion remain separate gates.
+
 ### 2026-12-13 — Retry unconfirmed contact replies with the same key
 
 - Admin `a2e017e` uses one request path for the contact detail page and list modal. While the page remains mounted, an unacknowledged reply reuses its key per contact and submitted draft. A confirmed send or edited draft gets a new key. No API or dependency changed.
