@@ -4,6 +4,14 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Make RAG source revisions durable and indexed
+
+- Admin migration `0025_add_rag_source_revision_registry` adds a permanent `(source_type, source_ref)` revision row. A single `SECURITY DEFINER` helper advances it with a primary-key UPSERT; source triggers serialize create/update/delete and slug-rename revisions through the same row. The transactional backfill merges current Admin rows, RAG document revisions (including tombstones), and retained outbox events while source writes are locked; registry rows have no automatic cleanup.
+- The outbox test now removes a tombstone event before recreating the source and also holds a delete transaction open while a concurrent create waits on the registry key. Both cases assert ordered revisions and a matching final source event. Upgrade proof seeded a RAG tombstone with no outbox event, applied migration 0025, recreated that source, and verified the new row/event revision exceeded the tombstone.
+- Replaced Admin/RAG timestamp checks with the same exported validator in the contracts package and each app snapshot; numeric, malformed, and impossible dates are rejected. The non-superuser restore commands include `--no-owner --no-comments`.
+- Pushed Admin `d40fea6` and RAG `5986901` for re-review; root pins track these heads.
+- PostgreSQL 18.6 check against 300,000 registry rows showed the conflicting UPSERT used `rag_source_revisions_source_type_source_ref_pk` and completed in 0.198 ms. Admin tests 211/211 and typecheck passed; RAG tests 96/96, typecheck, and build passed. No CI, production, merge, or deployment changes.
+
 ### 2026-12-13 — Fix source revision recreation and restore role requirements
 
 - Admin migration `0024_repair_source_revision_recreation` advances an inserted project's, knowledge document's, or blog's exported timestamp beyond the latest matching outbox revision, so re-created rows cannot be hidden by a prior delete tombstone. The disposable outbox proof now deletes and recreates a slug with an intentionally old input timestamp, then checks the emitted revision is newer and matches the row.
