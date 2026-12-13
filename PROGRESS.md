@@ -1,8 +1,15 @@
 # PROGRESS.md
 
-Recent entries appear newest first. The historical log retains its original order. Follow the [database role cutover](README.md#database-role-cutover) for the current rollout, including migrations through `0027` and verification of all 28 entries.
+Recent entries appear newest first. The historical log retains its original order. Follow the [database role cutover](README.md#database-role-cutover) for the current rollout, including migrations through `0028` and verification of all 29 entries.
 
 ## Entries
+
+### 2026-12-13 — Admin and RAG review
+
+- Reviewed 43 Admin and 13 RAG threads, including ten GitHub marked outdated. Admin `11d894e` moves Calendar work behind booking commits, distinguishes sessions from GA users, queues About updates and adds a one-event retry command. Chrome verified loading, empty, API rejection, pending sync and cancellation against local responses. Admin passed 223 tests, focused lint, typecheck and the Next build.
+- PostgreSQL 18.6 reproduced a delete/upsert deadlock and an infinite source generating a null event revision before `0028`. After upgrade, ten repeated lock probes, 29/29 migration verification, role checks, phased restore and the outbox suite passed. Provider calls were simulated. The first occupied port forced a successful retry on a different port.
+- RAG `e2c6b46` requires valid snapshot and deletion revisions, stops work on lease loss and checks the Admin provider configuration before using a model. All 126 tests passed with the default database URL pointed at an unreachable loopback port. The guarded PostgreSQL tests used the disposable database. Typecheck and build passed.
+- A PR image check does not publish the migrator. The image rehearsal now expects 29 journal entries and five delivery paths. A local call to the actual cron handler exercised all five against a disposable copy with no external providers. Repeat it with approved, published images. Neither the live target nor a production backup restore has been verified.
 
 ### 2026-12-13 — Verify the 17 root review threads
 

@@ -124,6 +124,8 @@ owner_job db:migrate
 owner_job db:verify
 sql -c "INSERT INTO public.projects(id,title,slug,summary,description,category,\"updatedAt\") VALUES ('test','test','fixture-project','s','d','test',now())"
 
+journal_size="$(sql -c 'SELECT count(*) FROM drizzle.__drizzle_migrations')"
+[[ "$journal_size" == 29 ]] || { echo "Expected 29 migrations, found $journal_size" >&2; exit 1; }
 # Both Admin images must read with the same restricted login on the new schema.
 probe_admin() {
   DATABASE_URL="postgres://fixture_admin:$admin_key@db:5432/cutover_test" run -d --name "$admin" --network-alias admin \
@@ -137,7 +139,7 @@ probe_admin() {
     }
     throw Error("Admin could not read projects");
   })();'
-  echo "$1 reads schema 28 with the restricted login."
+  echo "$1 reads schema $journal_size with the restricted login."
 }
 probe_admin "$candidate_admin"
 
@@ -147,15 +149,16 @@ sql <<'SQL'
 INSERT INTO public.notification_outbox(id,event_type,channel,payload) VALUES
   ('fixture-telegram','test','telegram','{}'), ('fixture-push','test','webpush','{}');
 INSERT INTO public.integration_outbox(id,event_type,idempotency_key,payload) VALUES
+  ('fixture-calendar','booking-calendar','fixture-calendar','{"kind":"booking-calendar","action":"cancel","bookingId":"fixture","eventId":"fixture","calendarId":"fixture"}'),
   ('fixture-email','email','fixture-email','{"kind":"email","to":"fixture@example.invalid","subject":"test","html":"test"}');
 SQL
 check_queues() {
   local actual expected
   actual="$(sql -c "SELECT channel,status,attempts FROM notification_outbox
                     UNION ALL SELECT event_type,status,attempts FROM integration_outbox ORDER BY 1")"
-  expected="$(printf '%s\n' {email,rag,telegram,webpush}"|$1|$2")"
+  expected="$(printf '%s\n' {booking-calendar,email,rag,telegram,webpush}"|$1|$2")"
   if [[ "$actual" != "$expected" ]]; then
-    printf 'Expected all four channels with status=%s and attempts=%s, got\n%s\n' "$1" "$2" "$actual" >&2
+    printf 'Expected all five channels with status=%s and attempts=%s, got\n%s\n' "$1" "$2" "$actual" >&2
     exit 1
   fi
 }
@@ -168,7 +171,7 @@ docker exec "$admin" node -e '
     if (!res.ok) throw Error("Cron failed: "+res.status);
   })();'
 check_queues failed 1
-echo 'Single cron invocation attempted Telegram, Web Push, email and RAG without external delivery.'
+echo 'Single cron invocation attempted Telegram, Web Push, Calendar, email and RAG without external delivery.'
 export RAG_DATABASE_URL="postgres://fixture_rag:$rag_key@db:5432/cutover_test"
 for image in "$old_rag" "$rag"; do
   run -d --name "$service" -e RAG_DATABASE_URL -e RAG_INGEST_SERVICE_TOKEN -e ADMIN_INTERNAL_API_TOKEN \
