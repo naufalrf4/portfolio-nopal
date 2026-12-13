@@ -4,6 +4,13 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Fix migration trigger CRUD and bound all migration lock waits
+
+- Reproduced `record "old" has no field "slug"` on a knowledge insert: the outbox trigger's compound `IF` evaluated the project-only field for other tables. The migration now resolves each source table's old/new reference in its table branch, and the PostgreSQL integration proof exercises create/read/update/delete for projects, knowledge documents, and BlogLink under the legacy runtime role.
+- `bun run db:migrate` now adds `options=-c lock_timeout=5s` to the migration connection URL, protecting every Drizzle migration rather than only 0025; the wrapper preserves existing URL options. README instructions require the wrapper and document bounded wait/retry. Removed the PG16-only `pg_input_is_valid` dependency with a temporary exception-safe timestamp parser; invalid and infinite manual revisions remain in outbox but do not enter the registry. RAG HTTP tests assert `infinity` and `-infinity` return 400 before ingestion.
+- Disposable PostgreSQL 18.6 upgrade with a 40-second reader: 0024 failed at `DROP TRIGGER` after the five-second lock timeout, migration journal remained at 24 rows, and retry after reader completion applied through 0025 and verified 26/26. Fresh upgrade with malformed-date, infinite, and garbage events retained all three while backfill excluded all three; CRUD/mixed-version, rename, recreation, concurrency, and restore outbox checks passed.
+- Admin typecheck and 213 tests passed; migration URL unit tests passed. RAG tests passed (94 passed, 5 skipped), typecheck/build passed, and the runtime infinity route tests returned 400. No CI, production, merge, or deploy changes.
+
 ### 2026-12-13 — Make RAG source revisions durable and indexed
 
 - Admin migration `0025_add_rag_source_revision_registry` adds a permanent `(source_type, source_ref)` revision row. A single `SECURITY DEFINER` helper advances it with a primary-key UPSERT; source triggers serialize create/update/delete and slug-rename revisions through the same row. The transactional backfill merges current Admin rows, RAG document revisions (including tombstones), and retained outbox events while source writes are locked; registry rows have no automatic cleanup.
