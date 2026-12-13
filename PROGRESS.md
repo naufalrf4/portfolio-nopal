@@ -4,6 +4,11 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Retry unconfirmed contact replies with the same key
+
+- Admin `a2e017e` uses one request path for the contact detail page and list modal. While the page remains mounted, an unacknowledged reply reuses its key per contact and submitted draft. A confirmed send or edited draft gets a new key. No API or dependency changed.
+- The local PATCH handler with stubbed authentication and disposable PostgreSQL returned 400 for a missing key and queued two events for two random keys. After simulating a dropped response the retry left one event. Sending the same text intentionally after success queued a second event. Chromium exercised both forms with a stubbed network, including empty, loading, error and success states. All 218 Admin tests, typecheck and focused lint passed.
+
 ### 2026-12-13 — Bind outbox revisions to rows and verify upgrade permissions
 
 - Admin `e9e93f4` avoids the source lock upgrade in pending migration `0025`, skips zone-less backfill values and repairs runtime triggers in `0027`. RAG `42d0acf`, Admin and the root contract accept hour-only offsets with either timestamp separator.
