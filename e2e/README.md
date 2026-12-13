@@ -2,6 +2,8 @@
 
 The API checks use Bun, fetch and WebSocket. The `public-analytics-privacy` feature uses Playwright with Chromium to inspect outgoing analytics requests before they reach Admin.
 
+Before running `public-analytics-privacy` without Admin, stop any running Public server and restart it with `PUBLIC_MOCK_DATA=true`; the runner reuses healthy servers and cannot change the environment of an already running process.
+
 ## Browser setup
 
 From the workspace root, run `bun install --frozen-lockfile` and `bun run install:apps public-astro`. Install Chromium with `bun x playwright install chromium` or set `CHROME_BIN` to an existing Chrome executable. The privacy test intercepts analytics locally. Use mock data when running it without Admin.

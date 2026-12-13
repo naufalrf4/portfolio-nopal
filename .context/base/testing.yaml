@@ -14,16 +14,12 @@ current_state:
   public_astro:
     evidence:
       - bun run build
-      - bun x tsc --noEmit
-      - bun test
     missing:
       - no lint script
       - no automated test script
   links_astro:
     evidence:
       - bun run build
-      - bun x tsc --noEmit
-      - bun test
     missing:
       - no lint script
       - no automated test script

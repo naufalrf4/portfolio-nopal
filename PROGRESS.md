@@ -10,7 +10,26 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 - Admin `40b6ac7` rejects malformed saved settings and preserves legacy empty rows. RAG `c54ddcd` requires a successful null response for first setup and respects `NODE_ENV` when `APP_ENV` is absent. Links stays at `cd5bf0c`. NGL `f057c06` adds noindex headers outside successful landing HTML. Public `081ebd9`, `10eb715` and `b6e92ea` cover standalone Bun types, analytics privacy, selected projects and profile navigation.
 - Bun suites passed in Admin (209), RAG (90), Links (65), NGL (65), Public (68) and root packages (65). Admin and NGL lint, app typechecks, Admin and RAG builds, and serial Node and Cloudflare builds for all three frontends passed. Links and Public also passed isolated frozen installs and typechecks.
 - E2E typecheck and focused lint/format passed. `ngl-indexing` and `public-analytics-privacy` passed together with system Chrome and mock Public data (38 assertions). Local browser checks covered Public at 320, 390, 768 and 1440 px, keyboard dialogs, navigation, image failure, delayed, empty and error data, Links states and NGL submission blocking without CAPTCHA.
-- Local only. No deployment, push, secret or schema changes. Live OAuth, delivery retries and the full integration suite remain outside these checks. Publish app commits before distributing the new root pins.
+- Local only. No deployment, push, secret or schema changes. Live OAuth, durable email delivery, durable RAG ingest retry and the full integration suite remain outside these checks. `queueRagIngest` is still fire-and-forget and logs dispatch failures without persisting a retry; publish app commits before distributing the new root pins.
+
+#### Local PR drafts
+
+Use `main` as the base for every submodule PR. Merge Admin before RAG; Links, NGL, and Public can merge independently. Open the root PR only after each submodule commit pinned by root is reachable from that submodule's remote.
+
+- **Admin: `fix/admin-consistency` → `main`**. Title: `fix(admin): harden booking and AI settings`. Body: Reject confirmation when its booking slot no longer exists, revalidate allowlisted admin roles against the user row, resolve Calendar Meet URLs from conference data, and validate saved AI settings before enabling saves. Verification: `bun test` (209), `bun run typecheck`, `bun run lint`, `bun run build`.
+- **RAG: `fix/admin-agent-config-fail-closed` → `main`, after Admin**. Title: `fix(rag): validate Admin config and fail closed`. Body: Validate Admin's success envelope and distinguish explicit first-time empty setup from malformed or unavailable configuration; preserve configured tool restrictions and reject invalid production agent settings. Verification: `bun test` (90), `bun run typecheck`, `bun run build`.
+- **Links: `feat/links-profile-typecheck` → `main`**. Title: `feat(links): refresh profile and typecheck Bun tests`. Body: Refresh profile/experience presentation and keep shared Bun test files in TypeScript checking by pinning the app's Bun types. Verification: `bun test` (65), `bunx tsc --noEmit`, Node and Cloudflare builds.
+- **NGL: `feat/ngl-indexing` → `main`**. Title: `feat(ngl): index the public landing page only`. Body: Add canonical/index metadata for the public root and return noindex headers on non-root, failed, and non-HTML responses. Verification: `bun test` (65), `bun run check`, `bun run lint`, Node and Cloudflare builds; root E2E verifies landing and 404 behavior.
+- **Public: `naufalrf4/profile-intro-modal` → `main`**. Title: `feat(public): refine portfolio home and protect analytics privacy`. Body: Lead with selected projects, simplify responsive navigation and profile modal, retain accurate project claims, validate Bun test types, and remove query/fragment credentials and referrers from first-party analytics. Verification: `bun test` (68), `bunx tsc --noEmit`, isolated frozen install, Node and Cloudflare builds, and the root browser privacy E2E.
+- **Root: `naufalrf4/investigate-portfolio-architecture-map` → `main`, after all submodule PRs**. Title: `chore: integrate portfolio fixes and public indexing checks`. Body: Pin the reviewed Admin, RAG, Links, NGL, and Public commits; document local test/browser setup and add NGL indexing and Public analytics privacy E2E checks. This root branch has eight commits beyond `origin/main`; review its complete diff, including the existing Admin pin commits, as one integration PR. Verification: run `bun run test:e2e ngl-indexing public-analytics-privacy` with Chromium and `PUBLIC_MOCK_DATA=true`, then review root `git diff origin/main...HEAD`.
+
+### 2026-12-13 — Address outbox and RAG ingestion review findings
+
+- Admin migration `0019` now assigns each RAG outbox event a distinct UUID idempotency key, including both events emitted by a project slug rename. Identical content updates remain separate source revisions instead of being discarded by content-derived deduplication. The PostgreSQL check covers a restricted mixed-version writer role, create/rename event uniqueness, data-only restore trigger behavior, and a trigger-disabled restore path.
+- Restore guidance now warns that data-only restore into an existing schema fires source triggers. Preferred path is an isolated fresh target with `pre-data`, `data`, then `post-data`; the data-only fallback uses `pg_restore --disable-triggers` on an isolated target and verifies triggers are enabled afterward.
+- RAG ingestion attempts refresh their pending lease while active, reclaim expired runs after three minutes, and fence completion writes with the active attempt token. Full-sync exports now carry source revisions from Admin rows so later source update/delete events can replace the snapshot.
+- Also addressed review findings that marked queued knowledge ingests indexed before confirmation, allowed a notification dispatcher exception to skip the integration outbox, and conflicted E2E docs with the browser privacy check. Public/NGL specs already have service availability guards.
+- Verification: Admin tests (209), typecheck, targeted ESLint, RAG tests (90), typecheck, build, and root E2E typecheck pass. Focused E2E specs report 3 pass and 51 expected skips because local services are unavailable. PostgreSQL checks remain unrun: Docker is stopped, no local PostgreSQL tools/cluster are installed, and the `pkexec` request to start Docker was dismissed. No commit, push, merge, or deployment performed; Cyrus review remains pending coordinator coordination.
 
 ### 2026-12-13 | Earlier branch preparation
 
@@ -19,6 +38,54 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 - Status: no push, deploy, schema/API, or production changes; Public ownership handoff was pending at this stage
 - Notes: Admin candidates are on `fix/admin-consistency` at `b69bd12` (three commits) and RAG candidates are on `fix/admin-agent-config-fail-closed` at `d94f53b` (one commit). Links candidates are on `feat/links-profile-typecheck` at `cd5bf0c` (two commits), NGL candidates are on `feat/ngl-indexing` at `9dc3264` (two commits), and Public remains on `naufalrf4/profile-intro-modal` at `3998aef` (three commits plus twelve uncommitted files owned by its active session). Root gitlinks at that stage pointed at those local candidate SHAs, which are not present on any remote branch; merge/publish submodule PRs before updating the root gitlinks in a root PR. Integrate Admin before RAG because RAG consumes Admin-managed configuration; Links, NGL, and Public can be reviewed independently. Public E2E privacy check passed with system Chrome, but the runner requires a Playwright Chromium installation or `CHROME_BIN`; document the install command before relying on fresh environments. Email sends still have no durable retry after successful contact/booking persistence, and Calendar coverage remains mocked/local rather than a live OAuth verification.
 - Verification: Admin 206 tests, typecheck, lint, and build passed; RAG 89 tests, typecheck, and build passed; Links 65 tests, typecheck, Node build, and Cloudflare build passed; NGL check, lint, 65 tests, Node build, and Cloudflare build passed; Public Node and Cloudflare builds and the privacy E2E passed. The first concurrent NGL build raced over generated artifacts and failed; serial rerun passed. Admin build logged the expected warning that no internal service token was configured in this local environment.
+
+### 2026-12-13 — Enable NGL indexing and restore Links test typecheck
+
+- Enabled indexing for NGL's public homepage with canonical metadata and `index, follow`; all error and non-root page routes receive `noindex, nofollow`. Updated `robots.txt` to allow crawling; the API analytics endpoint remains JSON and is not an HTML page.
+- Added pinned `@types/bun` 1.3.14 to the test-only dependencies of Links `packages/contracts` and `packages/http`, and removed the broad test exclusion from Links tsconfig so shared compile fixtures and test files remain typechecked.
+- Verification: NGL homepage responds 200 with index/follow and canonical root; `/not-public` responds 404 with noindex/nofollow; robots allows crawling. NGL check, lint, 65 tests, Node build, and Cloudflare build pass. Links frozen install, `tsc --noEmit`, 65 tests, Node build, and Cloudflare build pass. No Public files, schema, API, secret, production, or deployment state was changed.
+
+
+### 2026-12-13 — Add durable Admin email and RAG outbox
+
+- Admin migrations 0019 through 0021 add an integration outbox with unique idempotency keys, leased `SKIP LOCKED` claims, retry/backoff and dead state, transactional enqueue for contact/booking email and contact replies, source content triggers, the RAG source-revision fence, and a unique RAG ingestion idempotency key. SMTP remains at-least-once: an accepted send whose acknowledgement is lost may be delivered again. Pending/failed/dead/sent rows are retained until an owner chooses a PII retention policy; 30-day cleanup of sent rows is a documented proposal only.
+- RAG writes use revision-guarded atomic replacement; stale revisions are no-ops and deletes leave tombstones with chunks removed so delayed old events cannot recreate them. Manual knowledge ingest now queues through the same outbox.
+- PostgreSQL 18.6 disposable validation applied all 22 journal entries (through 0021) and `db:verify` passed. Live trigger checks confirmed source enqueue, hidden-project delete mapping, and no enqueue loop for RAG's indexed flag update. A loopback pgvector database verified RAG rollback-on-failure, concurrent replacement, stale revision rejection, delete tombstones, and idempotent ingestion runs. Against schema 0021, the prior Admin checkout's migrator applied no migrations, while its verifier rejected the newer database (19 on disk, 22 applied); runtime rollback must retain the forward schema and skip that verifier.
+- Admin typecheck, lint, 209 tests, and production build pass. RAG typecheck, build, and 94 tests pass, including four real PostgreSQL repository tests. Production backup/restore proof remains a rollout prerequisite; no production database or secrets were changed.
+
+- Documented both unresolved release gates in Admin README: owner approval is required before any PII retention cleanup, and production rollout requires a recorded isolated restore of an approved backup through schema 0021.
+
+
+### 2026-12-12 — Preserve Admin AI settings and fail closed in RAG
+
+- Admin AI settings now validates the GET response and disables Save until a successful saved-config load (including the intentional no-row first-setup response); the UI reports the load error and states the 10-second agent-config and 30-second provider refresh windows.
+- RAG validates the Admin-provided agent config and propagates invalid/unavailable production config errors instead of silently enabling default tools; first-time no-row setup and local development retain defaults. Regression tests cover error envelope handling, tool restrictions, fail-closed behavior, and first-time fallback.
+- Verification: Admin's full Bun suite passes 206 tests; Admin typecheck and targeted ESLint pass. RAG's full suite passes 89 tests; its typecheck passes. Dependency installation used the existing frozen RAG lockfile; no lockfile, schema, API, secret, production, or deployment changes were made.
+
+### 2026-12-12 — Add a 30-second profile intro to Public
+
+- Replaced the homepage “See what I've made” link with a 30-second profile intro modal using the existing About API data and featured project data; added real experience/skills, a conditional profile image and résumé link, and an empty-data fallback without fabricated imagery.
+- ResponsiveModal now focuses its first control, traps keyboard tab navigation, describes the dialog, restores focus to the opener, and keeps existing responsive modal behavior.
+- Verification: focused TypeScript check and both Node and Cloudflare Pages Astro builds pass; manual browser checks covered desktop, mobile, the empty-data branch, keyboard open/close/focus restoration, and an Admin API failure returning 503. Public Astro defines no app-local lint or test script; the source already emits a 519 kB GlobalScene chunk warning. No push or deployment performed.
+
+### 2026-12-12 — Improve Links navigation, NGL copy, and factual metadata
+
+- Links gained responsive, keyboard-accessible profile/navigation controls and corrected the obsolete `/blogs` destination to `/publications`. Profile availability and bio now come from Admin's public About API; generic availability and biography claims are omitted when no source data exists.
+- NGL's CAPTCHA-unavailable message now explains the submission block and suggests trying later. NGL metadata and `llms.txt` use verified recipient and server character-limit facts, omit unsupported claims, and keep metadata off error pages. Existing `noindex,nofollow` and `Disallow: /` remain unchanged pending the owner's indexing decision.
+- NGL mobile presence and theme controls were adjusted to avoid overlap and support repeated theme toggling.
+- Verification: Links Node and Cloudflare builds pass, with browser checks at 320/390/768/1440 px, 200% text, themes, keyboard behavior, empty data and a delayed 503 retry; the worker's focused routing checks pass. Full Links `tsc` remains blocked by missing `bun:test` types in four untouched shared snapshot tests. NGL check, lint, Node/Cloudflare builds and 65 tests pass; browser checks cover form states, mobile overflow, presence/theme controls and repeated theme toggles. Public Node and Cloudflare builds pass; mobile browser checks cover navigation, dialogs, Escape and console errors. No API, schema, dependency, secret, production, commit, push or deployment changes were made.
+
+### 2026-12-12 — Recheck Links, NGL, and Public changes
+
+- Links' direct `tsc` failure came only from the checked-in shared `packages/contracts` and `packages/http` Bun tests being included by the app's broad tsconfig glob without Bun test types. Excluded those test folders from the app source typecheck; the existing Bun tests still execute unchanged.
+- Confirmed public copy against Admin's About, projects, skills, and service knowledge sources; Links reads bio and availability from Admin, `/publications` exists, and NGL's 500-character claim matches both client and server validation. NGL remains `noindex,nofollow` with `Disallow: /` pending the indexing decision.
+- Verification: Links `bunx tsc --noEmit` passes; Links and Public shared package tests pass (65 tests), and Public's additional date-format tests bring its total to 68. NGL `check`, `lint`, tests (65), and Node/Cloudflare builds pass. Links and Public Node/Cloudflare builds pass. Public direct `tsc` still reports missing `bun:test` types in its own and shared tests; no Public typecheck config change was made. Public builds retain the existing 519 kB chunk warning. No dependency, schema, public API, secret, deployment, or indexing changes were made.
+
+### 2026-12-12 — Preserve Links test typecheck scope
+
+- Reassessed the Links tsconfig exclusion: it removed all shared `__tests__` files, including `drift-compile-check.ts`, from `tsc`. Reverted that exclusion because it reduced static type coverage; `bunx tsc --noEmit` again fails on four unresolved `bun:test` imports.
+- The runtime suite remains separately runnable with Bun, but that does not replace static typing for the test bodies. No portable solution was found that both supplies Bun's declarations without a dependency and keeps the test typecheck intact; keep the failure visible until the project permits a Bun types package or an equivalent shared toolchain solution.
+
 
 ### 2026-11-17
 
@@ -1441,56 +1508,3 @@ Juga diverifikasi di QA akhir: toggle Events (Telegram per event type) benar-ben
 
 - Removed the extra disclosure paragraph beneath the NGL anonymous-message form. A source search found no matching user-facing disclosure in the other apps.
 - Verification: NGL `bun run check` reports zero diagnostics; `bun run lint` passes; repository diff is limited to the removed paragraph.
-
-## 2026-12-12 — Fix Admin booking, GA4, and role refresh consistency
-
-- Admin booking status updates now reject confirmation when the referenced slot is missing before making side effects or persisting status; cancellation and completion remain possible for slotless legacy bookings without dereferencing a missing slot.
-- GA4 overview now uses `totalUsers` for its unique visitor metric. JWT role revalidation demotes allowlisted accounts when the backing database user has been deleted and clears the stale user ID.
-- Calendar OAuth callback construction already uses the canonical `NEXTAUTH_URL` origin and the Admin Calendar callback route; the exposed `GOOGLE_REDIRECT_URI` is the NextAuth callback URI and is not used by the Calendar OAuth client, so no Calendar redirect code or deployment config was changed.
-- Email delivery still happens after durable contact/booking writes and logs failures. The existing outbox has a free-form channel, JSON payload, nullable channel references, and a scheduled dispatcher, so it can support durable email retries without a schema migration if enqueue is made transactional with the business write and the dispatcher gains an email sender; this was not changed here. Admin-to-RAG ingestion remains best-effort fire-and-forget; the existing RAG ingestion run is recorded only after the request reaches RAG, and persisting retries upstream needs an ownership/queue decision, so that path was not changed.
-- Focused Admin tests pass (5 tests). `bun run typecheck` could not run because the local Admin submodule has no installed `tsc`; no migration, schema, public API, secret, or production change was made. Admin submodule changes are uncommitted and require a branch/commit plus root gitlink update to integrate.
-
-## 2026-12-12 — Preserve Admin AI settings and fail closed in RAG
-
-- Admin AI settings now validates the GET response and disables Save until a successful saved-config load (including the intentional no-row first-setup response); the UI reports the load error and states the 10-second agent-config and 30-second provider refresh windows.
-- RAG validates the Admin-provided agent config and propagates invalid/unavailable production config errors instead of silently enabling default tools; first-time no-row setup and local development retain defaults. Regression tests cover error envelope handling, tool restrictions, fail-closed behavior, and first-time fallback.
-- Verification: Admin's full Bun suite passes 206 tests; Admin typecheck and targeted ESLint pass. RAG's full suite passes 89 tests; its typecheck passes. Dependency installation used the existing frozen RAG lockfile; no lockfile, schema, API, secret, production, or deployment changes were made.
-
-## 2026-12-12 — Add a 30-second profile intro to Public
-
-- Replaced the homepage “See what I've made” link with a 30-second profile intro modal using the existing About API data and featured project data; added real experience/skills, a conditional profile image and résumé link, and an empty-data fallback without fabricated imagery.
-- ResponsiveModal now focuses its first control, traps keyboard tab navigation, describes the dialog, restores focus to the opener, and keeps existing responsive modal behavior.
-- Verification: focused TypeScript check and both Node and Cloudflare Pages Astro builds pass; manual browser checks covered desktop, mobile, the empty-data branch, keyboard open/close/focus restoration, and an Admin API failure returning 503. Public Astro defines no app-local lint or test script; the source already emits a 519 kB GlobalScene chunk warning. No push or deployment performed.
-
-## 2026-12-12 — Improve Links navigation, NGL copy, and factual metadata
-
-- Links gained responsive, keyboard-accessible profile/navigation controls and corrected the obsolete `/blogs` destination to `/publications`. Profile availability and bio now come from Admin's public About API; generic availability and biography claims are omitted when no source data exists.
-- NGL's CAPTCHA-unavailable message now explains the submission block and suggests trying later. NGL metadata and `llms.txt` use verified recipient and server character-limit facts, omit unsupported claims, and keep metadata off error pages. Existing `noindex,nofollow` and `Disallow: /` remain unchanged pending the owner's indexing decision.
-- NGL mobile presence and theme controls were adjusted to avoid overlap and support repeated theme toggling.
-- Verification: Links Node and Cloudflare builds pass, with browser checks at 320/390/768/1440 px, 200% text, themes, keyboard behavior, empty data and a delayed 503 retry; the worker's focused routing checks pass. Full Links `tsc` remains blocked by missing `bun:test` types in four untouched shared snapshot tests. NGL check, lint, Node/Cloudflare builds and 65 tests pass; browser checks cover form states, mobile overflow, presence/theme controls and repeated theme toggles. Public Node and Cloudflare builds pass; mobile browser checks cover navigation, dialogs, Escape and console errors. No API, schema, dependency, secret, production, commit, push or deployment changes were made.
-
-## 2026-12-12 — Recheck Links, NGL, and Public changes
-
-- Links' direct `tsc` failure came only from the checked-in shared `packages/contracts` and `packages/http` Bun tests being included by the app's broad tsconfig glob without Bun test types. Excluded those test folders from the app source typecheck; the existing Bun tests still execute unchanged.
-- Confirmed public copy against Admin's About, projects, skills, and service knowledge sources; Links reads bio and availability from Admin, `/publications` exists, and NGL's 500-character claim matches both client and server validation. NGL remains `noindex,nofollow` with `Disallow: /` pending the indexing decision.
-- Verification: Links `bunx tsc --noEmit` passes; Links and Public shared package tests pass (65 tests), and Public's additional date-format tests bring its total to 68. NGL `check`, `lint`, tests (65), and Node/Cloudflare builds pass. Links and Public Node/Cloudflare builds pass. Public direct `tsc` still reports missing `bun:test` types in its own and shared tests; no Public typecheck config change was made. Public builds retain the existing 519 kB chunk warning. No dependency, schema, public API, secret, deployment, or indexing changes were made.
-
-## 2026-12-12 — Preserve Links test typecheck scope
-
-- Reassessed the Links tsconfig exclusion: it removed all shared `__tests__` files, including `drift-compile-check.ts`, from `tsc`. Reverted that exclusion because it reduced static type coverage; `bunx tsc --noEmit` again fails on four unresolved `bun:test` imports.
-- The runtime suite remains separately runnable with Bun, but that does not replace static typing for the test bodies. No portable solution was found that both supplies Bun's declarations without a dependency and keeps the test typecheck intact; keep the failure visible until the project permits a Bun types package or an equivalent shared toolchain solution.
-
-## 2026-12-13 — Enable NGL indexing and restore Links test typecheck
-
-- Enabled indexing for NGL's public homepage with canonical metadata and `index, follow`; all error and non-root page routes receive `noindex, nofollow`. Updated `robots.txt` to allow crawling; the API analytics endpoint remains JSON and is not an HTML page.
-- Added pinned `@types/bun` 1.3.14 to the test-only dependencies of Links `packages/contracts` and `packages/http`, and removed the broad test exclusion from Links tsconfig so shared compile fixtures and test files remain typechecked.
-- Verification: NGL homepage responds 200 with index/follow and canonical root; `/not-public` responds 404 with noindex/nofollow; robots allows crawling. NGL check, lint, 65 tests, Node build, and Cloudflare build pass. Links frozen install, `tsc --noEmit`, 65 tests, Node build, and Cloudflare build pass. No Public files, schema, API, secret, production, or deployment state was changed.
-
-## 2026-12-13 — Add durable Admin email and RAG outbox
-
-- Admin migrations 0019 through 0021 add an integration outbox with unique idempotency keys, leased `SKIP LOCKED` claims, retry/backoff and dead state, transactional enqueue for contact/booking email and contact replies, source content triggers, the RAG source-revision fence, and a unique RAG ingestion idempotency key. SMTP remains at-least-once: an accepted send whose acknowledgement is lost may be delivered again. Pending/failed/dead/sent rows are retained until an owner chooses a PII retention policy; 30-day cleanup of sent rows is a documented proposal only.
-- RAG writes use revision-guarded atomic replacement; stale revisions are no-ops and deletes leave tombstones with chunks removed so delayed old events cannot recreate them. Manual knowledge ingest now queues through the same outbox.
-- PostgreSQL 18.6 disposable validation applied all 22 journal entries (through 0021) and `db:verify` passed. Live trigger checks confirmed source enqueue, hidden-project delete mapping, and no enqueue loop for RAG's indexed flag update. A loopback pgvector database verified RAG rollback-on-failure, concurrent replacement, stale revision rejection, delete tombstones, and idempotent ingestion runs. Against schema 0021, the prior Admin checkout's migrator applied no migrations, while its verifier rejected the newer database (19 on disk, 22 applied); runtime rollback must retain the forward schema and skip that verifier.
-- Admin typecheck, lint, 209 tests, and production build pass. RAG typecheck, build, and 94 tests pass, including four real PostgreSQL repository tests. Production backup/restore proof remains a rollout prerequisite; no production database or secrets were changed.
-
-- Documented both unresolved release gates in Admin README: owner approval is required before any PII retention cleanup, and production rollout requires a recorded isolated restore of an approved backup through schema 0021.

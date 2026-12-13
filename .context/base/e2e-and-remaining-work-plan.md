@@ -1,16 +1,16 @@
 # E2E System Adjust + Remaining Work Plan
 
-> Scope keputusan (user, 2026-08-26): **API-only E2E, tanpa browser, untuk local pre-deploy check saja.** Bukan CI, bukan Playwright, bukan full UI coverage. Fokus mengunci perilaku fix keamanan §8 + critical path `.context/base/testing.yaml`.
+> Scope keputusan (user, 2026-08-26, updated 2026-12-13): the cross-app pre-deploy E2E suite is API-first and local, not a general browser UI suite or CI job. It includes one Playwright/Chromium check for Public analytics privacy because that boundary can only be observed in browser requests. This exception does not expand the suite into general UI coverage.
 >
-> Prinsip: `bun test` native + `fetch` global + `node:net`/`child_process` untuk orchestration. **Zero new runtime dependency.** Tidak ada browser, tidak ada test framework eksternal.
+> Principle: use native `bun test`, global `fetch`, and `node:net`/`child_process` for orchestration. **Zero new runtime dependency.** The privacy exception uses the existing test-only Playwright dependency and requires Chromium or `CHROME_BIN` only for that feature.
 
 ---
 
-## Bagian A — Sistem E2E (API-only, local pre-deploy)
+## Bagian A — Sistem E2E (API-first, local pre-deploy)
 
 ### A.1 Arsitektur
 
-Tambah folder `e2e/` di root (bukan di app, karena test-nya cross-app). Satu runner script + helper bersama + spec per domain. Jalan via `bun test e2e/`. Root orchestration `bun run test:e2e` yang: start service → tunggu sehat → jalan → matikan → exit code benar.
+Tambah folder `e2e/` di root (bukan di app, karena test-nya cross-app). Satu runner script + helper bersama + spec per domain. API specs use Bun/fetch; the single `public-analytics-privacy` browser spec uses Playwright to observe browser requests. Root orchestration `bun run test:e2e` starts only required services, waits for health, runs the selected specs, stops services it started, and returns the right exit code.
 
 ```
 e2e/
@@ -29,6 +29,8 @@ e2e/
     presence.spec.ts        # WS limits + minimal health (fix §8.1)
     rag-chat.spec.ts        # /chat /chat/confirm /ingest (fix §8.1)
     webhook.spec.ts         # body cap + delivery-id sanitization (fix §8.1)
+  features/public-analytics-privacy/
+    public-analytics-privacy.spec.ts # browser-only network privacy check; requires Chromium
 ```
 
 ### A.2 Helper contract (tulis sekali, dipakai semua spec)
@@ -92,7 +94,7 @@ Tambah `scripts/test-e2e.ts` (Bun) + script root:
 
 ### A.5 Yang **sengaja tidak** dikerjakan (YAGNI / di luar scope)
 
-- Tidak ada Playwright/browser — keputusan user.
+- Tidak ada browser UI coverage umum. Satu Playwright/Chromium feature memeriksa bahwa URL, label, dan referrer sensitif tidak terkirim lewat analytics; fitur ini tetap health-gated dan dapat dijalankan sendiri.
 - Tidak ada CI workflow — keputusan user (local pre-deploy saja). Kalau nanti mau CI, tinggal panggil `bun run test:e2e` di GitHub Actions.
 - Tidak mengunci ipHash HMAC lewat E2E (butuh DB read; sudah di-cover unit di `hash.ts` via runtime check).
 - Tidak load-test presence participant cap / rag concurrency — butuh harness terpisah.
@@ -102,6 +104,7 @@ Tambah `scripts/test-e2e.ts` (Bun) + script root:
 
 - `bun run test:e2e` dari keadaan service mati → start semua, semua spec hijau atau ter-skip dgn alasan, exit 0, service mati lagi.
 - Salah satu fix §8 di-regress (mis. hapus guard cron) → spec terkait merah, exit non-zero.
+- The `public-analytics-privacy` feature requires Chromium (installed by `bun x playwright install chromium` or supplied by `CHROME_BIN`), checks requests locally, and skips with a reason when Public is unavailable.
 - Tidak menambah dependency runtime baru; `bun install` tidak berubah kecuali (mungkin) tidak sama sekali.
 - Dokumentasi jalan di `e2e/README.md` + ringkas di root `README.md`/`testing.yaml`.
 
