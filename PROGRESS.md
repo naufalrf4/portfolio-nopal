@@ -4,6 +4,13 @@ Chronological timeline of meaningful project work, discoveries, decisions, and b
 
 ## Entries
 
+### 2026-12-13 — Bind outbox revisions to rows and verify upgrade permissions
+
+- Admin `e9e93f4` avoids the source lock upgrade in pending migration `0025`, skips zone-less backfill values and repairs runtime triggers in `0027`. RAG `42d0acf`, Admin and the root contract accept hour-only offsets with either timestamp separator.
+- Disposable PostgreSQL 18.6 reproduced a two-session deadlock, a skipped insert changing the emitted revision, a reused key sharing its tombstone revision, and non-ISO output under SQL/DMY. After the fix both sessions completed, three of nine retained timestamp fixtures qualified and multi-row events retained their individual UTC revisions. Fresh and upgraded databases verified 28/28.
+- The upgrade verifier rejected an explicit helper grant and a column grant on the outbox. Isolated phased restore preserved all six event IDs and payloads and both registry rows. Both runtime logins were blocked until permission replay and then denied direct helper execution. Admin could process events and RAG could not read the outbox.
+- Admin passed 214 tests, focused lint and typecheck. RAG passed 98 tests including PostgreSQL, typecheck and build. Follow the Admin README permission gate with the two runtime role names. Start updated RAG before dispatch. Production backup and restore remain unverified.
+
 ### 2026-12-13 — Restore RAG function permissions after an archive import
 
 - Admin `f8fb19a` adds migration `0026` and an explicit runtime privilege check. Restore with application access blocked, replay the revocations even when already journaled, and run the Admin README checks against the target using its owner and both runtime logins.

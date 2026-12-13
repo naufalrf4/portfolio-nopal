@@ -26,6 +26,7 @@
 - Live presence must stay ephemeral and must not become a database actor or Admin API proxy.
 - Admin owns public, admin, and internal API contracts.
 - RAG may use direct database access only for approved retrieval and ingestion paths plus internal Admin coordination.
+- Admin owns the outbox. RAG has no outbox access. Each source event carries its own UTC revision, including tombstones for old keys. Run the Admin README permission gate before upgrades go live and confirm updated RAG is ready before enabling dispatch.
 - Internal service-to-service calls must use explicit tokens, not anonymous trust.
 - Dokploy's `PRESENCE_ALLOWED_ORIGINS` must list each production Pages origin exactly (`https://naufalrf.net`, `https://links.naufalrf.net`, `https://ngl.naufalrf.net`); add an exact origin whenever another app hostname is introduced.
 - Presence clients must send pointer movement and render remote positions; connection status alone does not prove live cursors work.
