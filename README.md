@@ -4,7 +4,7 @@
 
 **A multi-app portfolio platform with one content authority and focused public surfaces.**
 
-Six standalone apps, four shared source packages, and cross-app E2E tooling—coordinated by a lightweight integration repository.
+This integration repository pins seven apps and coordinates four shared source packages and cross-app tests.
 
 [![Runtime](https://img.shields.io/badge/runtime-per--app-f9f1e7?style=flat-square&logo=bun&logoColor=000000)](https://bun.sh)
 [![Admin](https://img.shields.io/badge/admin-Next.js%2016-111111?style=flat-square&logo=nextdotjs)](https://nextjs.org)
@@ -23,7 +23,7 @@ Six standalone apps, four shared source packages, and cross-app E2E tooling—co
 The platform keeps content, validation, and public API contracts in one place: `apps/admin`. Public-facing apps consume those APIs instead of opening their own database connections. The RAG service is the deliberate exception: it reads approved RAG data directly from PostgreSQL and coordinates with Admin through internal APIs.
 
 - **One authority** — Admin owns portfolio content, public contracts, moderation, and operations.
-- **Independent experiences** — portfolio, links, anonymous messages, live presence, and AI retrieval can evolve without sharing a frontend runtime.
+- **Independent experiences** — the main portfolio, 3D game, links, anonymous messages, live presence and AI retrieval can evolve without sharing a frontend runtime.
 - **Independent builds** — each app is a Git submodule with its own repository, lockfile, dependencies, and build.
 - **Shared foundations** — TypeScript configuration, design tokens, HTTP helpers, and API contracts are copied into app repos; root copies support cross-app tooling.
 - **Clear boundaries** — browser apps never access the database directly; realtime presence stays ephemeral; RAG has an explicitly limited data role.
@@ -32,14 +32,17 @@ The platform keeps content, validation, and public API contracts in one place: `
 
 ```text
 public-astro ─┐
+3d-astro ─────┤
 links-astro ──┼──▶ admin APIs ───▶ PostgreSQL + pgvector
 ngl-svelte ───┘         ▲                  ▲
                          │                  │
                  rag-service ───────────────┘
 
-public-astro ──▶ Admin RAG proxy ──▶ rag-service
+public-astro ─┐
+3d-astro ─────┴─▶ Admin RAG proxy ──▶ rag-service
 
 public-astro ─┐
+3d-astro ─────┤
 links-astro ──┼──▶ live-presence (ephemeral WebSocket state)
 ngl-svelte ───┘
 ```
@@ -47,7 +50,7 @@ ngl-svelte ───┘
 ## Quick start
 
 ```sh
-# Clone the integration repo and all six pinned app repos.
+# Clone the integration repo and all seven pinned app repos.
 git clone --recurse-submodules https://github.com/naufalrf4/portfolio-nopal.git
 cd portfolio-nopal
 
@@ -85,6 +88,9 @@ Never commit real credentials.
 | Anonymous messages | `apps/ngl-svelte` | SvelteKit | 3003 | Turnstile-protected anonymous messaging |
 | RAG service | `apps/rag-service` | Bun + Hono | 3005 | Retrieval, embeddings, grounding, AI workflows |
 | Live presence | `apps/live-presence` | Bun WebSocket | 3006 | Ephemeral presence and cursor state |
+| [Playable portfolio](https://3d.naufalrf.net/) | [`apps/3d-astro`](apps/3d-astro) | Astro 7 + Three.js | 3007 | Studio, city, thirteen stops and direct readers on Cloudflare Pages |
+
+The game needs Node 22.23.4 or newer and Bun 1.4.5. Its [standalone guide](https://github.com/naufalrf4/portfolio-3d#readme) describes the optional offline preview, controls, read-only development and browser tests. The existing portfolio remains at [naufalrf.net](https://naufalrf.net/).
 
 ## Standalone service repositories
 
@@ -104,12 +110,14 @@ bun run install:apps admin
 # Build only the app you changed
 bun run build:admin
 bun run build:public
+bun run build:3d
 bun run build:links
 bun run build:ngl
 bun run build:rag
 bun run build:all       # explicit sequential build of all buildable apps
 
 # Quality gates
+bun run verify:3d
 bun run lint:admin
 bun run lint:ngl
 bun run typecheck:admin
@@ -131,6 +139,7 @@ App-specific verification remains available where applicable:
 ```sh
 cd apps/admin && bun run lint && bun run typecheck && bun run build
 cd apps/public-astro && bun run build
+cd apps/3d-astro && bun run verify
 cd apps/links-astro && bun run build
 cd apps/ngl-svelte && bun run lint && bun run check && bun run build
 cd apps/rag-service && bun run typecheck && bun test && bun run build
@@ -151,13 +160,15 @@ scripts/              Docker and deployment orchestration
 ### Data and service boundaries
 
 - `apps/admin` is the content and API authority.
-- `public-astro`, `links-astro`, and `ngl-svelte` are API-only consumers; they must not access PostgreSQL directly.
+- `public-astro`, `3d-astro`, `links-astro`, and `ngl-svelte` are API-only consumers; they must not access PostgreSQL directly.
 - `rag-service` is an approved PostgreSQL actor for RAG responsibilities and may use Admin internal APIs for coordination.
 - `live-presence` holds only in-memory, elapsed-time state.
 
 ### Deployment
 
-Production deployment is managed by Dokploy at `cloud.nrflabs.net` and targets its configured remote server. The existing Portfolio stack now points to `portfolio-deploy` and keeps its project, environment, Admin domain, server, and PostgreSQL. Its first deployment from the new source is pending in Dokploy's queue. The Compose dependency graph gates Admin/RAG runtime on RAG bootstrap and Admin migration success. Presence is routed under the Admin domain; no DNS changes are needed.
+Dokploy at `cloud.nrflabs.net` deploys the backend from `portfolio-deploy`. Compose starts Admin and RAG after successful bootstrap and migration. Browser clients connect to Presence through `wss://admin.naufalrf.net/presence/ws`.
+
+Cloudflare Pages builds the 3D site from `portfolio-3d/main`. The submodule pin records the reviewed revision. Updating the pin alone does not deploy the site. See the [release and rollback guide](https://github.com/naufalrf4/portfolio-3d/blob/main/docs/OPERATIONS.md) for environment settings and live checks.
 
 ### Time
 

@@ -1424,3 +1424,30 @@ Juga diverifikasi di QA akhir: toggle Events (Telegram per event type) benar-ben
 
 - Removed the extra disclosure paragraph beneath the NGL anonymous-message form. A source search found no matching user-facing disclosure in the other apps.
 - Verification: NGL `bun run check` reports zero diagnostics; `bun run lint` passes; repository diff is limited to the removed paragraph.
+
+## 2026-12-28 — Public Astro rebuild audit
+
+- Initialized only apps/public-astro and created local rebuild/astro-from-scratch at eb9e9c6 (root pin and Public origin/main). Existing source and dependencies remain intact.
+- Traced homepage reads, eight Astro API handlers, Presence, Markdown negotiation, SEO and both SSR adapters. The documented auth/sync handler is absent at this revision. Guestbook uses auth/guestbook-start and Admin completion.
+- Static audit only. No build, browser check or live requests. Rebuild pending.
+
+## 2026-12-28 — nauatdev P0 review candidate
+
+- Public rebuild branch at eb9e9c6 contains eight planning documents, updated agent guidance, two production homepage screenshots and isolated audit tests. Corrected the Public auth consumer reference.
+- Seven Bun checks passed. No installation, source reset, production build or deploy. Callback telemetry privacy, browser/server import boundaries, new content sources and owner approval remain open. P1 has not started.
+
+## 2026-12-28 — nauatdev P0 conditional approval and P1 visual candidate
+
+- Owner approved the six planning decisions and isolated P1. The eb9e9c6 mock Node and Cloudflare builds passed in a temporary export. A loopback probe confirmed missing redaction of synthetic guestbook values at the analytics proxy, and callback cleanup still depends on hydration. Live disclosure was not established. See apps/public-astro/docs/P0_VERIFICATION.md before any release.
+- Added an isolated playable studio, rooftop map, computer portal, role-specific project links, radio and readers under apps/public-astro/prototype. The owner’s existing avatar and project covers are reused. The P1 review, asset register, standalone HTML, video and screenshots are indexed from apps/public-astro/docs/P1_REVIEW.md.
+- Passed 23 Bun tests, 16 Node reruns and 2,131 browser assertions across 21 route cases at seven sizes. Verified context loss, touch simulation, offline and data-saving modes. No extra frames during 500 ms idle samples. Estimated gzip and binary response bodies total 782,840 bytes for desktop and 577,284 bytes for compact including the scene.
+- P1 visual approval remains open. Physical phone and production integration gates are pending. Public production source, lockfile, Git pin and runtime infrastructure are unchanged. No Astro reset or P2 work.
+
+## 2026-12-29 — Playable portfolio on 3d.naufalrf.net
+
+- The owner chose a separate site. Public stays at eb9e9c6 with its production code, assets, manifest, lock and deployment unchanged. The local prototype in Public finished with 133 Bun tests, 3,971 browser assertions, 126 PNG captures and nine recordings. The integration pin excludes those local files.
+- Registered [portfolio-3d](https://github.com/naufalrf4/portfolio-3d) as the seventh submodule at apps/3d-astro. The local dev stack now includes port 3007. The app builds 47 static Astro pages with a same-origin Pages Worker, native Three.js, six original pilots, thirteen connected stops, opt-in English guidance and an original soundtrack. Admin owns data. Presence uses the shared socket and a dedicated city room.
+- Cloudflare Pages project naufalrf-3d builds the app repository’s main branch. The existing Admin, Presence and Turnstile allowlists include the game. The Dokploy configuration reload briefly returned HTTP 503 on one main-site probe. Subsequent main, Admin and Presence checks returned 200. A browser initially received a transient entry-script 404 on Pages. A five-second static navigation fallback and retry passed deliberate 404 tests at desktop and phone widths.
+- Guestbook reads use the live public feed. Leave guestbook sign-in and posting disabled while Admin returns a reusable credential and profile data in its redirect. The remaining write journeys use synthetic identities, challenges, confirmations, messages and slots in tests. No test content or meeting was submitted to production.
+- [Verification](https://github.com/naufalrf4/portfolio-3d/blob/main/docs/VERIFICATION.md) covers the release build, 142 unit tests, three workerd checks, 4,888 browser assertions and a 20-load performance sample. Two production Chromium clients joined the same location. Simulated viewports do not replace physical-device checks or field INP.
+- [CI](https://github.com/naufalrf4/portfolio-3d/actions/runs/52352693685) passed on 6502e31. Pages deployment 74a4d71e served that revision. After propagation all 22 page and asset probes on the two hostnames passed. The final two-player and reader sessions saw 311 responses across 26 desktop and phone page visits plus the game, with no failed requests or runtime errors. The wall decoded 25 of 25 portraits on both layouts. The 21-day calendar had no open slots at test time.

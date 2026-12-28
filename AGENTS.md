@@ -5,17 +5,17 @@ Authoritative AI control contract for this repository.
 ## 1. Project Context
 
 - **Name:** `naufalrf-portfolio`
-- **Purpose:** coordinate six standalone app repositories, shared integration packages, and cross-app E2E tooling
+- **Purpose:** coordinate seven standalone app repositories, shared integration packages, and cross-app E2E tooling
 - **Architecture:** lightweight root integration shell; every app under `apps/*` is a pinned Git submodule
 - **Execution Model:** root Bun workspace contains only `packages/*` and `e2e`; each app owns its manifest, lockfile, dependency install, and build.
 - **Critical Domains:** Admin API authority, centralized Postgres ownership, cross-app design contract parity (root `DESIGN.md`), cross-app service boundaries, security hardening
 
 ## 2. Technology Baseline
 
-- **Framework:** root workspace shell for Next.js 16, Astro 5 + React, SvelteKit 2, and a TypeScript Bun + Hono RAG service
+- **Framework:** root workspace shell for Next.js 16, Astro 5 + React, Astro 7 + Three.js, SvelteKit 2, and a TypeScript Bun + Hono RAG service
 - **Runtime:** Node `>=22.0.0` at root; Bun per JS app and for `apps/rag-service`
-- **Language:** TypeScript across all apps and packages (the RAG service is TypeScript on Bun; the old Python/FastAPI service was removed)
-- **Styling:** Tailwind CSS 4 with shared dark-first design tokens from `@naufalrf/design-tokens`
+- **Language:** TypeScript across apps and packages, with native JavaScript modules for the playable portfolio
+- **Styling:** Tailwind CSS 4 with shared dark-first design tokens from `@naufalrf/design-tokens`. The playable portfolio has its own CSS, SVG and WebGL styles.
 - **Package Manager:** Bun. Root `bun install` installs integration/E2E tooling only; `bun run install:apps` installs each app from its own repo and lockfile.
 - **Version Policy:** use versions resolved from manifests and lockfiles; never guess from memory
 - **State Management:** framework-native data fetching and app-local state; no shared root state layer
@@ -26,7 +26,7 @@ Authoritative AI control contract for this repository.
 
 - Root is a Bun workspace shell for E2E/integration tooling and the four `packages/*` (tsconfig, design-tokens, http, contracts). App repositories keep independent snapshots of the shared packages. No component library / `packages/ui`.
 - `apps/admin` is the primary content and API authority.
-- `apps/public-astro`, `apps/links-astro`, and `apps/ngl-svelte` must stay API-only consumers and must not bypass Admin for database access.
+- `apps/public-astro`, `apps/3d-astro`, `apps/links-astro`, and `apps/ngl-svelte` must stay API-only consumers and must not bypass Admin for database access.
 - `apps/rag-service` may connect directly to the centralized database for approved RAG responsibilities and may call Admin internal APIs for coordination.
 
 ## 4. Operational Command Set
@@ -68,9 +68,10 @@ Authoritative AI control contract for this repository.
 ## 8. Self-Learn and Learned Rules
 
 - Self-learn: add a short factual rule here when a task reveals a recurring repo quirk, boundary, command caveat, or security constraint that future agents would otherwise rediscover.
+- `apps/3d-astro` is the independently deployed playable portfolio on `3d.naufalrf.net`. Preserve Public and its pin. The game owns its visual tokens and uses a static Astro build plus the Pages Worker for API and HTML requests. Run `bun run verify:3d` from the root and use the app README for browser tests. Keep production credentials out of fixtures and the signed guestbook handoff disabled until the Admin redirect no longer carries a bearer.
 - Root `README.md` must not describe RAG as API-only; RAG is a direct database actor plus an Admin internal API consumer.
-- Public, Links, and NGL are standalone apps, but they are not allowed to bypass Admin for database access. Any public guestbook identity sync must verify Admin's signed guestbook token and resolve the database user from its signed subject; never upsert by client-submitted email/name/image.
-- Visual authority is root `DESIGN.md`; the legacy phase2 neumorphic baseline was retired. Keep UI work on the shared `@naufalrf/design-tokens` (dark-first) and the DESIGN.md per-app scene/layout/motion contract.
+- Public, 3D, Links, and NGL are standalone apps, but they are not allowed to bypass Admin for database access. Any public guestbook identity sync must verify Admin's signed guestbook token and resolve the database user from its signed subject; never upsert by client-submitted email/name/image.
+- Visual authority is root `DESIGN.md`. Keep Admin, Public, Links and NGL on the shared dark-first `@naufalrf/design-tokens` and follow each app's scene, layout and motion rules.
 - Neumorphic vocabulary is fully removed from the codebase. Utilities are named for what they do: `surface-raised{,-sm,-lg,-hover}`, `surface-sunken{,-sm,-deep}`, `surface-flat`, `shape-{base,sm,lg,inner,container}`, `motion-{fast,base,slow}`, `panel-card`, `card-inset`, `field-input`, `icon-btn`, `divider-line`, `badge-pill`, `avatar-round`, `skeleton-shimmer`, `fill-{accent,success}`, `btn-press`, `btn-{base,primary}`, `interactive-surface`, `toggle-{track,thumb}`, `progress-{track,fill}`. Do not reintroduce `neu-*` names or neumorphic shadow stacks.
 - Themed foreground on colored surfaces must use `text-on-accent` / `text-on-error` (backed by inverting `--on-accent` / `--on-error` tokens), never `text-white`: `--teal` inverts between themes, so a fixed white foreground fails contrast in one of them.
 - Glass is only for surfaces that overlay flowing content (`glass-bar`, `glass-panel`, `glass-chip`, `scrim`); `backdrop-filter` over an opaque background is forbidden because it costs a compositor layer and renders nothing.
@@ -81,7 +82,7 @@ Authoritative AI control contract for this repository.
 - Admin and RAG Docker builds run from their app-local contexts and install only that repository's lockfile; root workspace metadata must not pull app dependencies.
 - Chatbot model/provider settings and the validated agent tool/routing configuration live in Admin's `llm_settings`; RAG reads them through the authenticated internal LLM-config API. The TypeSafe JEv key is managed in Admin, encrypted at rest with AES-256-GCM using the stable `NEXTAUTH_SECRET`-derived key, and decrypted only for the service-authenticated RAG config response. A RAG runtime key remains an optional migration fallback and must not override the Admin key. Use embeddings only on the selected portfolio-search path, and automatically queue knowledge-document indexing after create/update.
 - Admin's normal `next build` now succeeds without `--debug-prerender` in the checked local workspace; do not restore that debug-only flag unless a regular production build reproduces the upstream prerender failure.
-- Backend split target (accepted 2026-11-02): all six apps are independent source repos pinned as submodules here; `portfolio-deploy` owns image-only VPS Compose and immutable image promotion. Runtime links are Admin↔RAG private APIs, RAG's approved private Postgres access, and Presence WebSocket routing; Admin remains migration owner. Admin seed content lives inside the Admin repo. Admin CI needs `ADMIN_R2_ACCOUNT_ID` and `ADMIN_R2_BUCKET_NAME` Actions variables so Next Image can validate private media URLs at build time. See `.omx/plans/repo-split-deploy-plan.md` for current gates.
+- The 2026-11-02 backend split put the six original apps in independent repositories. The new 3D app follows the same pinned submodule model. `portfolio-deploy` owns image-only VPS Compose and immutable image promotion. Runtime links are Admin↔RAG private APIs, RAG's approved private Postgres access, and Presence WebSocket routing; Admin remains migration owner. Admin seed content lives inside the Admin repo. Admin CI needs `ADMIN_R2_ACCOUNT_ID` and `ADMIN_R2_BUCKET_NAME` Actions variables so Next Image can validate private media URLs at build time. See `.omx/plans/repo-split-deploy-plan.md` for current gates.
 - Production deployment control is Dokploy at `cloud.nrflabs.net`, targeting its already-configured remote server. The existing Portfolio Compose stack now points to `portfolio-deploy`; preserve its project, server, environment, Admin domain, and Dokploy-managed Postgres. Presence is routed under the Admin hostname; a stale direct Presence domain mapping was removed in Dokploy without changing DNS. Inter-service links use the Compose network; do not add DNS for them. The earlier HMAC receiver experiment is disabled and must not be re-enabled for this deployment path.
 - Public ingress was repaired through the existing Cloudflare zone: `admin.naufalrf.net` uses the current VPS origin A record with Cloudflare proxy enabled; the unused `presence.naufalrf.net` A record was removed. Presence remains at `/presence` behind Admin. Keep the Chrome CDP endpoint private on Headscale; do not publish port 9222 or add a public browser subdomain.
 
@@ -98,7 +99,7 @@ Authoritative AI control contract for this repository.
 - Production media uses a private Cloudflare R2 bucket through the AWS SDK v3 S3 API. `ADMIN_R2_ACCOUNT_ID` and `ADMIN_R2_BUCKET_NAME` are build inputs because Next Image validates the bucket-specific signed-URL host at build time; the access key and secret are runtime-only. Keep legacy GCS URL-to-key normalization while the database contains old media URLs, and never make the media bucket public just to bypass signed URLs.
 - Public image keys from Admin public APIs are presented through the `portfolio-public-assets` Worker at `assets.naufalrf.net`, bound to the private media bucket. It allows only GET/HEAD for image objects under `about/`, `projects/`, and `achievements/`; keep `resumes/` and bucket listing inaccessible. DB values remain canonical keys or legacy URLs for Admin normalization; only public API serialization maps approved image keys to the asset hostname. Admin APIs keep signed URLs for private/admin use.
 - For Cloudflare Pages apps, keep non-secret runtime/build variables in the app's `wrangler.toml`, which is the configuration source of truth. Never store tokens or Turnstile secrets in Wrangler config.
-- All six apps are pinned submodules. Initialize them recursively before per-app install/build. Pages injects `CF_PAGES=1`, which selects the Cloudflare adapter; Docker builds from each app repo select its standalone Node adapter where applicable.
+- All seven apps are pinned submodules. Initialize them recursively before per-app install/build. For Public, Links and NGL, Pages injects `CF_PAGES=1`, which selects the Cloudflare adapter; Docker builds from each app repo select its standalone Node adapter where applicable.
 - Public, Links, and NGL production containers use Node 22 slim images, so their Compose healthchecks must use Node's built-in `fetch`, never `bun`.
 - The production RAG image contains compiled entrypoints only. Build `src/db-bootstrap.ts` into `dist/db-bootstrap.js` and invoke that artifact from `rag-bootstrap`; Admin migrations remain the schema owner.
 - Dokploy's deployed Compose checkout provides root `.env`, not `.env.docker.prod`. Production helper scripts prefer `PROD_ENV_FILE`, then `.env.docker.prod`, then Dokploy's `.env`; never copy or print secret values while diagnosing env setup.
@@ -106,7 +107,7 @@ Authoritative AI control contract for this repository.
 - Self-hosted Dokploy v0.30.10 uses an in-memory deployment queue, not Redis. Restarting its controller drops all active and waiting jobs; first confirm no build remains on the target, record the latest intended job per Compose stack, restart Dokploy with Swarm `stop-first` because its ports use host mode, then requeue those jobs. Do not try Redis cleanup for this version. A controller restart leaves app containers running.
 - `apps/live-presence` has no external package dependencies. Keep its Dockerfile and Compose build context app-local; do not reintroduce root workspace installation there.
 - Production VPS runs Admin, RAG, and Live Presence in one Compose stack. Admin is the only public hostname; its `/presence` path router strips that prefix and forwards WebSockets to `live-presence:3006`, so browser clients use `wss://admin.naufalrf.net/presence/ws`. Keep RAG internal and do not add a separate Presence hostname unless the user changes this routing decision.
-- Dokploy `PRESENCE_ALLOWED_ORIGINS` must explicitly include each Pages production origin (`https://naufalrf.net`, `https://links.naufalrf.net`, `https://ngl.naufalrf.net`); each client health URL must preserve the `/presence` proxy prefix (`/presence/health`) as well as the websocket prefix (`/presence/ws`).
+- Dokploy `PRESENCE_ALLOWED_ORIGINS` must explicitly include each Pages production origin (`https://naufalrf.net`, `https://3d.naufalrf.net`, `https://links.naufalrf.net`, `https://ngl.naufalrf.net`); each client health URL must preserve the `/presence` proxy prefix (`/presence/health`) as well as the websocket prefix (`/presence/ws`).
 - Public, Links, and NGL Live Presence clients send normalized pointer positions and render participants from the shared Presence overview/room state. Presence coalesces move snapshots at 50 ms and limits each socket to 30 incoming messages per second. Their health checks must preserve the `/presence` path prefix.
-- Live Presence coalesces pointer snapshots and caps inbound WebSocket messages per connection; preserve the 50 ms latest-position broadcast cadence and keep the three public Origins allowlisted when changing Presence.
+- Live Presence coalesces pointer snapshots and caps inbound WebSocket messages per connection; preserve the 50 ms latest-position broadcast cadence and keep the four public origins allowlisted when changing Presence.
 - Cron run time is configurable via `ADMIN_CRON_AT` (`HH:MM` in Asia/Jakarta, default `02:00`). Verify scheduler changes by actually running the extracted `command` in a container against a stub, then checking both the fire time and the failure path; `docker compose config` shows `$$` purely as re-escaping and proves nothing.

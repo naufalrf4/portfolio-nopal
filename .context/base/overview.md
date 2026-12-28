@@ -1,8 +1,8 @@
 # Overview
 
-`naufalrf-portfolio` is a Bun workspace monorepo coordinating six applications that together form a portfolio ecosystem: a public portfolio site, an admin dashboard and API authority, a links page, an anonymous message app, a realtime cursor-presence service, and a TypeScript (Bun + Hono) RAG service.
+`naufalrf-portfolio` is an integration repository coordinating seven independent applications that together form a portfolio ecosystem: a public portfolio site, a playable 3D portfolio, an admin dashboard and API authority, a links page, an anonymous message app, a realtime cursor-presence service, and a TypeScript (Bun + Hono) RAG service.
 
-The current repository is unfinished. The immediate goal is not to invent a new product direction, but to finish this multi-app ecosystem with durable architecture rules, stronger security defaults, and page/component/design parity with the cross-app design contract in root `DESIGN.md` (dark-first, shared `@naufalrf/design-tokens`). The legacy `../naufalrf-portfolio-phase2` neumorphic baseline was explicitly retired.
+The main portfolio remains at `naufalrf.net`. The playable portfolio lives at `3d.naufalrf.net` and shares public data and Presence with the existing apps. Its game controls and palette are isolated as documented in root `DESIGN.md`. The other visual apps share `@naufalrf/design-tokens`.
 
 Primary user:
 
@@ -12,8 +12,8 @@ Core value:
 
 - Present portfolio content, contact channels, AI-assisted exploration, and lightweight live presence through separate apps that share one centralized Postgres database policy and clear service boundaries.
 
-Explicit non-goals:
+Workspace boundaries
 
-- This root is a Bun workspace monorepo. Shared code lives in `packages/*`.
-- A single `bun install` at the root installs all apps and shared packages. Do not invent missing root build or test commands.
+- The root Bun workspace contains `packages/*` and `e2e`. Each app has its own repository and dependency installation.
+- Install shared tooling with `bun install` at the root, then use `bun run install:apps` for the independent app lockfiles.
 - Initialization work should not rewrite application behavior unless a repo truth contradiction must be corrected.

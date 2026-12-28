@@ -1,23 +1,23 @@
 root:
-  install: '`bun install` at the root installs all apps + shared packages into the single root `bun.lock`. Per-app installs are unnecessary.'
-  dev: 'bun run dev:all (alias `bun run dev`) -> `bash ./start-dev.sh`, starts all six local services'
-  build: 'bun run build -> bun --filter chain over admin, public-astro, links-astro, ngl-svelte, and rag-service (covers all apps except live-presence)'
-  test: no single root test command
-  lint: 'bun run lint -> `bun run --filter admin lint && bun run --filter ngl-svelte lint`'
-  typecheck: 'bun run typecheck -> `bun run --filter admin typecheck && bun run --filter ngl-svelte typecheck && bun run --filter rag-service typecheck` (3 filters)'
+  install: Run bun install for shared tooling, then bun run install:apps for the standalone app locks
+  dev: bun run dev:all starts all seven local services via start-dev.sh
+  build: bun run build:all builds every application except Live Presence
+  test: bun run test:e2e covers API integration. Use bun run verify:3d for game checks
+  lint: bun run lint:admin and bun run lint:ngl
+  typecheck: bun run typecheck:admin, bun run typecheck:ngl and bun run typecheck:rag
   hooks:
     pre_commit: bun run lint-staged
     commit_msg: bun run commitlint --edit "$1"
     lint_staged_config: .lintstagedrc.js
   helper_notes:
-    - '`bun run dev:all` works, backed by `start-dev.sh` (six local services incl. live-presence).'
+    - The local startup script includes live-presence and 3d-astro. Keep the local frontend origins aligned with their dev ports.
     - '`bun run reset:seed` -> `bash ./scripts/docker-dev-reset-seed.sh`, which exists and works; it is the same flow as `bun run docker:dev:reset-seed`.'
     - 'Docker dev: `bun run docker:dev` (+ `docker:dev:down`), bootstrap via `docker:dev:migrate` then `docker:dev:seed`; `docker:dev:reset-seed` resets Admin DB and reseeds.'
     - 'Docker prod: `bun run docker:prod` (up), `docker:prod:migrate`, `docker:prod:bootstrap`; production DB is a Dokploy-managed postgres service reachable at `DB_HOST:-db`.'
-    - 'Deploy: GitHub webhook server (`scripts/github_webhook_server.py`, HMAC-verified, port 9010) triggers `scripts/github-webhook-deploy.sh` which pulls `main` and runs docker-prod-up + docker-prod-migrate. The last successful revision is recorded under `/var/lib/portfolio-webhook`; failed deploy retries compare against that revision. Pull-based only.'
+    - Dokploy uses the portfolio-deploy image pins. Pages builds the public frontends from their standalone repositories. The legacy webhook is disabled.
 app_commands:
   admin:
-    install: none needed; root `bun install` covers it
+    install: bun install --frozen-lockfile in the app checkout
     dev: cd apps/admin && bun run dev
     build: cd apps/admin && bun run build
     lint: cd apps/admin && bun run lint
@@ -29,34 +29,40 @@ app_commands:
       - cd apps/admin && bun run db:studio
       - cd apps/admin && bun run db:seed
   public_astro:
-    install: none needed; root `bun install` covers it
+    install: bun install --frozen-lockfile in the app checkout
     dev: cd apps/public-astro && bun run dev
     build: cd apps/public-astro && bun run build
     preview: cd apps/public-astro && bun run preview
     lint: not defined in manifest
     test: not defined in manifest
+  portfolio_3d:
+    install: bun run install:apps 3d-astro
+    dev: cd apps/3d-astro && bun run dev
+    build: bun run build:3d
+    test: bun run verify:3d
+    preview: cd apps/3d-astro && bun run preview:offline
   links_astro:
-    install: none needed; root `bun install` covers it
+    install: bun install --frozen-lockfile in the app checkout
     dev: cd apps/links-astro && bun run dev
     build: cd apps/links-astro && bun run build
     preview: cd apps/links-astro && bun run preview
     lint: not defined in manifest
     test: not defined in manifest
   ngl_svelte:
-    install: none needed; root `bun install` covers it
+    install: bun install --frozen-lockfile in the app checkout
     dev: cd apps/ngl-svelte && bun run dev
     build: cd apps/ngl-svelte && bun run build
     check: cd apps/ngl-svelte && bun run check
     lint: cd apps/ngl-svelte && bun run lint
     test: no dedicated automated test runner in manifest
   live_presence:
-    install: none needed; root `bun install` covers it
+    install: none needed (no external dependencies)
     dev: cd apps/live-presence && bun run dev
     start: cd apps/live-presence && bun run start
     build: not defined in manifest
     test: none; verify via /health + websocket QA per app-local AGENTS.md
   rag_service:
-    install: none needed; root `bun install` covers it
+    install: bun install --frozen-lockfile in the app checkout
     dev: cd apps/rag-service && bun run dev
     build: cd apps/rag-service && bun run build
     typecheck: cd apps/rag-service && bun x tsc --noEmit
@@ -76,7 +82,7 @@ docker_commands:
     bootstrap: bun run docker:prod:bootstrap
   notes:
     - Use `.env.docker.dev` or `.env.docker.prod` copied from the committed examples before running compose wrappers.
-    - `docker:dev:migrate` first runs `rag-bootstrap` (`bun run db:bootstrap` — rag schema + vector extension), then Admin `db:migrate`.
+    - 'Admin owns migrations. The 3D app has no database tasks or Docker service.'
     - Dev compose mounts the whole repo (`.:/app`) with a shared `root-node-modules` volume; rag service runs the Bun TS stack, not the removed FastAPI runtime.
 git_process:
   branch_strategy: not codified in current repo; default user's current branch unless explicitly told otherwise
