@@ -15,7 +15,9 @@
 - `apps/public-astro/src/pages/api/rag/chat.ts` and `chat/confirm.ts` -> Admin public RAG proxy; only Admin calls the private RAG service
 - `apps/public-astro`, `apps/3d-astro`, `apps/links-astro`, and `apps/ngl-svelte` -> `apps/live-presence` websocket rooms for cross-project presence
 - `apps/3d-astro/src/services/api.js` calls the same-origin Pages Worker in `src/server`. It forwards allowlisted public reads, contact, meetings, anonymous messages, analytics and RAG actions. The 3D client encodes ephemeral poses in the existing Presence protocol.
-- The 3D wall and hologram read visible notes via `GET /api/guestbook` → Admin `GET /api/v1/public/guestbook`. The Worker rejects other methods with 405 and redirects legacy callbacks to the wall without a session. No 3D guestbook login, identity sync or assistant submission is supported. The separate NGL reader uses `POST /api/messages` with Turnstile.
+- The 3D wall and hologram read visible notes via `GET /api/guestbook` → Admin `GET /api/v1/public/guestbook`. On the canonical site only the Guestbook composer posts to the same route with a fresh Turnstile challenge. The Worker takes the signed subject from an HttpOnly host cookie and rejects identity fields supplied by the client. Chat can link to the wall. The separate NGL reader uses `POST /api/messages` with Turnstile.
+- The 3D Worker creates state and a verifier at `/api/auth/guestbook-start`. Admin authenticates the visitor and issues a 90-second code at `/api/v1/public/auth/3d`. Only the fixed 3D callback exchanges the code and S256 verifier with Admin. The Worker calls Admin `auth/sync` to resolve the signed subject before displaying the name and allowed image. Old bearer links are scrubbed. No 3D signing key or new migration is needed.
+- The 3D Worker streams `/cv` from the private signed Admin résumé object. Keep the link out of client JSON and logs. Preserve PDF range requests.
 - `apps/links-astro/src/lib/api.ts` -> Admin public about and links endpoints
 - `apps/ngl-svelte/src/lib/api.ts` -> Admin public messages endpoint
 - `apps/admin/src/lib/services/ragIngest.ts` -> RAG `/ingest` endpoint using `X-Service-Token` carrying `RAG_INGEST_SERVICE_TOKEN` (env alias `ADMIN_SERVICE_TOKEN` also accepted)
@@ -28,6 +30,7 @@
 - Admin owns public, admin, and internal API contracts.
 - RAG may use direct database access only for approved retrieval and ingestion paths plus internal Admin coordination.
 - Internal service-to-service calls must use explicit tokens, not anonymous trust.
+- Keep `3d.naufalrf.net` in `ADMIN_TURNSTILE_HOSTNAMES` and the exact HTTPS origin in `ADMIN_PUBLIC_API_ALLOWED_ORIGINS`. Only Admin holds the verification secret.
 - Dokploy's `PRESENCE_ALLOWED_ORIGINS` must list each production Pages origin exactly (`https://naufalrf.net`, `https://3d.naufalrf.net`, `https://links.naufalrf.net`, `https://ngl.naufalrf.net`); add an exact origin whenever another app hostname is introduced.
 - Check movement with two clients. Public, Links and NGL display remote cursors. The 3D app displays remote pilots and supports joining another pilot's location.
 - When changing an Admin API contract, update every known consumer app in the same task.
@@ -36,7 +39,8 @@
 
 - `/api/v1/public/*` response envelopes and content models
 - `/api/v1/public/auth/complete` for Public guestbook sign-in
-- `GET /api/v1/public/guestbook` for the 3D visitor wall
+- `GET` and `POST /api/v1/public/auth/3d` for the one-time 3D handoff, then `POST /api/v1/public/auth/sync` for verified session display
+- `GET` and `POST /api/v1/public/guestbook` for the public wall and verified notes
 - `/api/v1/public/messages`
 - Presence WebSocket `/presence/ws` and health `/presence/health` (Traefik strips `/presence` before forwarding)
 - RAG `/chat`, `/chat/confirm`, and `/ingest` request/response envelopes

@@ -59,7 +59,7 @@ Lightweight Bun integration workspace with seven independent app repositories pi
 
 1. Admin stores and exposes portfolio content through public and admin APIs.
 2. Public, 3D and Links fetch read models from Admin public endpoints.
-3. 3D reads the moderated guestbook via `GET /api/v1/public/guestbook`. Its guestbook is read-only. The 3D NGL reader and standalone NGL app submit private anonymous messages to `POST /api/v1/public/messages`.
+3. 3D reads the moderated guestbook via `GET /api/v1/public/guestbook`. After Admin login and a single-use code exchange at `/api/v1/public/auth/3d`, the Worker submits public notes with a signed identity and Turnstile via `POST /api/v1/public/guestbook`. The 3D NGL reader and standalone NGL app submit private anonymous messages to `POST /api/v1/public/messages`.
 4. Public site clients exchange ephemeral websocket presence updates with `apps/live-presence`.
 5. Admin can trigger ingest requests to the RAG service through `dispatchRagIngest()` using `X-Service-Token`.
 6. RAG stores vectors and ingest state in Postgres and can send service-to-service updates back to Admin.
