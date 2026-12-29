@@ -7,6 +7,8 @@ import {
   games,
   playerAlias,
   rounds,
+  sprintHit,
+  sprintMs,
   solved,
   type Game,
 } from '@naufalrf/contracts/arcade';
@@ -37,7 +39,8 @@ test('public aliases keep names legible without markup, control characters or st
 });
 
 test('seeded games stay solvable, replay identically and respect the public ceilings', () => {
-  const caps = { rush: 4200, echo: 2700, circuit: 3300 };
+  const caps = { rush: 9000, echo: 5400, circuit: 6600, sprint: 21800 };
+  expect(rounds).toBe(8);
   // Remember one shortest solution per board independently of the generator.
   const solve = new Map<string, string>([[solved, '']]);
   for (const [state, path] of solve) {
@@ -59,11 +62,21 @@ test('seeded games stay solvable, replay identically and respect the public ceil
         const board = boardFor(game, round, pick);
         if (game === 'rush') expect(board).toMatch(round ? /^[02]1[02]$/ : /^1[02]1$/);
         if (game === 'echo') {
-          expect(board).toHaveLength(round + 3);
+          expect(board).toHaveLength(3 + Math.floor(round / 2));
           expect(board).not.toMatch(/(.)\1/);
         }
-        const moves = game === 'circuit' ? solve.get(board)! : board;
-        if (game === 'circuit') expect(moves).toHaveLength(round + 2);
+        let moves = board;
+        if (game === 'sprint') {
+          expect(board).toHaveLength(5 + Math.ceil(round / 2));
+          expect(board).toMatch(/^1[0-4]+$/);
+          expect(board).toContain('3');
+          expect(board).toContain('4');
+          expect(board.replace(/[34]/g, '')).not.toMatch(/02|20/);
+          moves = board.replaceAll('4', '6');
+        } else if (game === 'circuit') {
+          moves = solve.get(board)!;
+          expect(moves).toHaveLength(2 + Math.floor(round / 2));
+        }
         const turn = { ...stats, game, board, round };
         const result = evaluateTurn(turn, moves)!;
         expect(result).toEqual(evaluateTurn(turn, moves));
@@ -78,8 +91,40 @@ test('seeded games stay solvable, replay identically and respect the public ceil
   }
 });
 
+test('Skyline Sprint checks lane, jump and slide at the gate and ends on the last life', () => {
+  for (let move = 0; move < 9; move++) {
+    for (let lane = 0; lane < 3; lane++)
+      expect(sprintHit(String(lane), move)).toBe(lane === move % 3);
+    expect(sprintHit('3', move)).toBe(move >= 3 && move < 6);
+    expect(sprintHit('4', move)).toBe(move >= 6);
+  }
+  const turn = { game: 'sprint' as const, lives: 1, board: '10314', score: 0, streak: 0, round: 0 };
+  for (const bad of ['', '1', '10', '1031', '10017', '103167', '1x', '109']) {
+    expect(evaluateTurn(turn, bad)).toBeUndefined();
+  }
+  expect(evaluateTurn(turn, '100')).toMatchObject({
+    done: true,
+    lives: 0,
+    score: 300,
+    streak: 0,
+    minimumMs: sprintMs(0) * 3 - 200,
+  });
+  expect(evaluateTurn(turn, '10317')).toMatchObject({
+    done: false,
+    lives: 1,
+    score: 1400,
+    streak: 4,
+  });
+});
+
 test('a circuit picker outside the remaining cells fails before issuing a board', () => {
   expect(() => boardFor('circuit', 0, (limit) => limit)).toThrow(RangeError);
+});
+
+test('Sprint only issues courses for playable rounds', () => {
+  for (const round of [-1, 0.5, rounds, NaN]) {
+    expect(() => boardFor('sprint', round, () => 0)).toThrow(RangeError);
+  }
 });
 
 test('a replay cannot add extra moves after the game ends', () => {
