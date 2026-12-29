@@ -168,7 +168,7 @@ scripts/              Docker and deployment orchestration
 
 Dokploy at `cloud.nrflabs.net` deploys the backend from `portfolio-deploy`. Compose starts Admin and RAG after successful bootstrap and migration. Browser clients connect to Presence through `wss://admin.naufalrf.net/presence/ws`.
 
-For the 3D portfolio, Admin renders individual CV pages and owns ranked arcade scores. The `packages/contracts/src/arcade.ts` rules are mirrored in Admin and 3D. Run `bun test ./packages/contracts` to verify the copies and game rules. Admin migration `0019` must run before ranked play is enabled.
+For the 3D portfolio, Admin renders individual CV pages and owns ranked arcade scores for Packet Rush, Echo Grid, Circuit Flip and Skyline Sprint. Each run lasts up to eight rounds. The `packages/contracts/src/arcade.ts` rules are mirrored in Admin and 3D. Run `bun test ./packages/contracts` to verify the copies and game rules. Admin migration `0019` must run before ranked play is enabled.
 
 Cloudflare Pages builds the 3D site from `portfolio-3d/main`. The submodule pin records the reviewed revision. Updating the pin alone does not deploy the site. See the [release and rollback guide](https://github.com/naufalrf4/portfolio-3d/blob/main/docs/OPERATIONS.md) for environment settings and live checks.
 
