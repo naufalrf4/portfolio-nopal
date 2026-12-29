@@ -20,6 +20,8 @@
     "build:all": "bash ./scripts/build-apps.sh",
     "build:admin": "cd apps/admin && bun run build",
     "build:public": "cd apps/public-astro && bun run build",
+    "build:3d": "cd apps/3d-astro && bun run build",
+    "verify:3d": "cd apps/3d-astro && bun run verify",
     "build:links": "cd apps/links-astro && bun run build",
     "build:ngl": "cd apps/ngl-svelte && bun run build",
     "build:rag": "cd apps/rag-service && bun run build",

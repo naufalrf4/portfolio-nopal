@@ -1,8 +1,10 @@
 # DESIGN.md — naufalrf.net Cross-App Design Contract
 
-> **Authoritative.** This document is the single source of truth for visual decisions across all four frontend apps: `public-astro`, `links-astro`, `ngl-svelte`, and `admin`. Every color, font, spacing value, and motion rule traces back to a token in `@naufalrf/design-tokens`. If a value is not in this document or in `tokens.css`, it does not belong in the UI.
+> **Authoritative.** The shared design contract covers `public-astro`, `links-astro`, `ngl-svelte`, and `admin`. Each color, font, spacing value and motion rule in these apps must come from this document or `@naufalrf/design-tokens`.
 
 ---
+
+The separate playable experience at `3d.naufalrf.net` owns an isolated comic palette, display type, render budget and game HUD in `apps/3d-astro`. Its readers keep conventional links, focus states, reduced motion and static alternatives. Keep its game styles scoped to that app.
 
 ## 0. Source of Truth
 

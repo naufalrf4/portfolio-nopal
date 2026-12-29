@@ -16,3 +16,6 @@
 [submodule "apps/live-presence"]
 	path = apps/live-presence
 	url = https://github.com/naufalrf4/portfolio-presence.git
+[submodule "apps/3d-astro"]
+	path = apps/3d-astro
+	url = https://github.com/naufalrf4/portfolio-3d.git
