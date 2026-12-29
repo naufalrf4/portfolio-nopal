@@ -88,7 +88,7 @@ Never commit real credentials.
 | Anonymous messages | `apps/ngl-svelte` | SvelteKit | 3003 | Turnstile-protected anonymous messaging |
 | RAG service | `apps/rag-service` | Bun + Hono | 3005 | Retrieval, embeddings, grounding, AI workflows |
 | Live presence | `apps/live-presence` | Bun WebSocket | 3006 | Ephemeral presence and cursor state |
-| [Playable portfolio](https://3d.naufalrf.net/) | [`apps/3d-astro`](apps/3d-astro) | Astro 7 + Three.js | 3007 | Studio, city, thirteen stops and direct readers on Cloudflare Pages |
+| [Playable portfolio](https://3d.naufalrf.net/) | [`apps/3d-astro`](apps/3d-astro) | Astro 7 + Three.js | 3007 | Studio arcade, thirteen city stops, direct readers and a 2D mode on Cloudflare Pages |
 
 The game needs Node 22.23.4 or newer and Bun 1.4.5. Its [standalone guide](https://github.com/naufalrf4/portfolio-3d#readme) describes the optional offline preview, controls, read-only development and browser tests. The existing portfolio remains at [naufalrf.net](https://naufalrf.net/).
 
@@ -167,6 +167,8 @@ scripts/              Docker and deployment orchestration
 ### Deployment
 
 Dokploy at `cloud.nrflabs.net` deploys the backend from `portfolio-deploy`. Compose starts Admin and RAG after successful bootstrap and migration. Browser clients connect to Presence through `wss://admin.naufalrf.net/presence/ws`.
+
+For the 3D portfolio, Admin renders individual CV pages and owns ranked arcade scores. The `packages/contracts/src/arcade.ts` rules are mirrored in Admin and 3D. Run `bun test ./packages/contracts` to verify the copies and game rules. Admin migration `0019` must run before ranked play is enabled.
 
 Cloudflare Pages builds the 3D site from `portfolio-3d/main`. The submodule pin records the reviewed revision. Updating the pin alone does not deploy the site. See the [release and rollback guide](https://github.com/naufalrf4/portfolio-3d/blob/main/docs/OPERATIONS.md) for environment settings and live checks.
 

@@ -29,6 +29,7 @@ Lightweight Bun integration workspace with seven independent app repositories pi
   - Must not connect directly to the database.
 - `apps/3d-astro`
   - Independent playable portfolio on Cloudflare Pages. Astro 7 emits static HTML and a separate Worker handles same-origin API and CMS routes.
+  - Admin renders private CV pages and scores ranked arcade moves. Local practice and adaptive graphics remain in the game.
   - Reads Admin and reuses Presence in the `nauatdev-city` room. The original Public deployment stays independent.
 - `apps/links-astro`
   - Astro 5 + React links hub.
