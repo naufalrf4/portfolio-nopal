@@ -78,8 +78,9 @@ test('seeded games stay solvable, replay identically and respect the public ceil
           expect(moves).toHaveLength(2 + Math.floor(round / 2));
         }
         const turn = { ...stats, game, board, round };
-        const result = evaluateTurn(turn, moves)!;
-        expect(result).toEqual(evaluateTurn(turn, moves));
+        const result = evaluateTurn(turn, moves);
+        if (!result) throw new Error(`Rejected ${game} solution at seed ${seed}, round ${round}`);
+        expect(evaluateTurn(turn, moves)).toEqual(result);
         expect(result.minimumMs).toBeGreaterThan(0);
         expect(result.done).toBe(round === rounds - 1);
         expect(result.round).toBe(round + 1);
@@ -115,6 +116,28 @@ test('Skyline Sprint checks lane, jump and slide at the gate and ends on the las
     score: 1400,
     streak: 4,
   });
+});
+
+test('Sprint accepts the gate that costs the last life and rejects every later input', () => {
+  for (let round = 0; round < rounds; round++) {
+    const board = boardFor('sprint', round, () => round % 2);
+    const turn = { game: 'sprint' as const, board, round, lives: 1, score: 1000, streak: 4 };
+    const clears = board.replaceAll('4', '6');
+    for (let gate = 0; gate < board.length; gate++) {
+      // Run in the centre to miss a side lane or pose, and left to miss the centre.
+      const miss = board[gate] === '1' ? '0' : '1';
+      const moves = clears.slice(0, gate) + miss;
+      expect(evaluateTurn(turn, moves)).toEqual({
+        round: round + 1,
+        done: true,
+        lives: 0,
+        score: 1000 + gate * 400,
+        streak: 0,
+        minimumMs: sprintMs(round) * moves.length - 200,
+      });
+      expect(evaluateTurn(turn, moves + '1')).toBeUndefined();
+    }
+  }
 });
 
 test('a circuit picker outside the remaining cells fails before issuing a board', () => {
