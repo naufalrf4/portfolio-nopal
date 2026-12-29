@@ -14,8 +14,8 @@
 - `apps/public-astro/src/pages/api/auth/guestbook-start.ts` -> Admin sign-in and `/api/v1/public/auth/complete` redirect back to Public
 - `apps/public-astro/src/pages/api/rag/chat.ts` and `chat/confirm.ts` -> Admin public RAG proxy; only Admin calls the private RAG service
 - `apps/public-astro`, `apps/3d-astro`, `apps/links-astro`, and `apps/ngl-svelte` -> `apps/live-presence` websocket rooms for cross-project presence
-- `apps/3d-astro/src/services/api.js` calls the same-origin Pages Worker in `src/server`. It forwards an allowlist of public reads, messages, meetings, guestbook, analytics and RAG actions. The 3D client encodes ephemeral poses in the existing Presence protocol.
-- The 3D guestbook can read public entries. Keep live sign-in and posting off while Admin's completion URL includes a reusable bearer. Activating a safe replacement requires a tested callback exchange and independent Worker session key.
+- `apps/3d-astro/src/services/api.js` calls the same-origin Pages Worker in `src/server`. It forwards allowlisted public reads, contact, meetings, anonymous messages, analytics and RAG actions. The 3D client encodes ephemeral poses in the existing Presence protocol.
+- The 3D wall and hologram read visible notes via `GET /api/guestbook` → Admin `GET /api/v1/public/guestbook`. The Worker rejects other methods with 405 and redirects legacy callbacks to the wall without a session. No 3D guestbook login, identity sync or assistant submission is supported. The separate NGL reader uses `POST /api/messages` with Turnstile.
 - `apps/links-astro/src/lib/api.ts` -> Admin public about and links endpoints
 - `apps/ngl-svelte/src/lib/api.ts` -> Admin public messages endpoint
 - `apps/admin/src/lib/services/ragIngest.ts` -> RAG `/ingest` endpoint using `X-Service-Token` carrying `RAG_INGEST_SERVICE_TOKEN` (env alias `ADMIN_SERVICE_TOKEN` also accepted)
@@ -35,7 +35,8 @@
 ## Contract-sensitive areas
 
 - `/api/v1/public/*` response envelopes and content models
-- `/api/v1/public/auth/sync`
+- `/api/v1/public/auth/complete` for Public guestbook sign-in
+- `GET /api/v1/public/guestbook` for the 3D visitor wall
 - `/api/v1/public/messages`
 - Presence WebSocket `/presence/ws` and health `/presence/health` (Traefik strips `/presence` before forwarding)
 - RAG `/chat`, `/chat/confirm`, and `/ingest` request/response envelopes
