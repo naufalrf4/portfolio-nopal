@@ -14,10 +14,9 @@ current_state:
       - no dedicated automated test script in apps/admin/package.json
   public_astro:
     evidence:
-      - bun run build
+      - bun run gate
     missing:
       - no lint script
-      - no automated test script
   links_astro:
     evidence:
       - bun run build
@@ -86,6 +85,6 @@ quality_gates_for_future_work:
 critical_paths:
   - Admin auth gating and admin-only dashboard routes.
   - Admin public APIs consumed by Astro and Svelte apps.
-  - Live websocket presence compatibility between `apps/public-astro` and `apps/live-presence`.
+  - Live websocket presence compatibility between Links, NGL and `apps/live-presence`.
   - RAG `/chat`, `/chat/confirm`, and `/ingest` contract compatibility (TS/Hono runtime).
   - Public write flows using Turnstile and service-to-service tokens.

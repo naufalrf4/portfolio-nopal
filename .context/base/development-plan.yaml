@@ -22,11 +22,11 @@ phases:
 
 known_dependencies:
   - Admin public APIs are upstream dependencies for Public, Links, and NGL.
-  - '`apps/public-astro` presence UI depends on the websocket event contract exposed by `apps/live-presence`.'
+  - 'Links and NGL presence UI depends on the websocket event contract exposed by `apps/live-presence`.'
   - Admin service-token and content contracts are upstream dependencies for RAG.
   - Root `DESIGN.md` + `packages/design-tokens/tokens.css` are the baseline for all UI work across the four frontend apps.
 
 known_unknowns:
   - No root-level release or CI process is defined yet (deploy is webhook-triggered pull + docker compose; no CI checks).
-  - App-level automated test coverage is uneven (RAG has `bun test`; admin/public/links/ngl/live-presence have no dedicated runners).
+  - App-level automated test coverage is uneven (RAG has `bun test`; admin/links/ngl/live-presence have no dedicated runners).
   - Production environment parity between Dokploy-managed Postgres and the local dockerized pgvector DB is assumed, not fully verified.

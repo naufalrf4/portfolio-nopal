@@ -82,7 +82,7 @@ Never commit real credentials.
 
 | Surface | Path | Stack | Port | Responsibility |
 |---|---|---|:---:|---|
-| Public portfolio | `apps/public-astro` | Astro + React | 3000 | Portfolio, SEO, booking, guestbook, AI chat entrypoint |
+| Public portfolio | `apps/public-astro` | Astro 5 | 3000 | Portfolio, SEO, booking, guestbook, AI chat entrypoint |
 | Admin | `apps/admin` | Next.js | 3001 | Content authority, CMS, dashboard, public and internal APIs; owns seed data |
 | Links | `apps/links-astro` | Astro + React | 3002 | Link-in-bio profile |
 | Anonymous messages | `apps/ngl-svelte` | SvelteKit | 3003 | Turnstile-protected anonymous messaging |

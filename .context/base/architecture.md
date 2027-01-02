@@ -22,10 +22,9 @@ Lightweight Bun integration workspace with seven independent app repositories pi
   - Hosts the admin dashboard plus `/api/v1/public`, `/api/v1/admin`, and `/api/v1/internal` routes.
   - Uses Drizzle and `postgres` directly against the centralized Postgres database.
 - `apps/public-astro`
-  - Astro 5 + React public portfolio.
+  - Astro 5 public portfolio.
   - Reads portfolio content from Admin public APIs.
   - Proxies chat requests through Admin's public RAG API; it never calls the private RAG service directly.
-  - Talks to `apps/live-presence` for ephemeral websocket presence.
   - Must not connect directly to the database.
 - `apps/3d-astro`
   - Independent playable portfolio on Cloudflare Pages. Astro 7 emits static HTML and a separate Worker handles same-origin API and CMS routes.
@@ -41,7 +40,7 @@ Lightweight Bun integration workspace with seven independent app repositories pi
   - Must not connect directly to the database.
 - `apps/live-presence`
   - Bun websocket service.
-  - Supplies ephemeral room-based cursor presence for the public site.
+  - Supplies ephemeral room-based cursor presence for Links and NGL.
   - Must not connect to the database or route presence traffic through Admin APIs.
 - `apps/rag-service`
   - TypeScript Bun + Hono service.
@@ -61,13 +60,13 @@ Lightweight Bun integration workspace with seven independent app repositories pi
 1. Admin stores and exposes portfolio content through public and admin APIs.
 2. Public, 3D and Links fetch read models from Admin public endpoints.
 3. 3D reads the moderated guestbook via `GET /api/v1/public/guestbook`. After Admin login and a single-use code exchange at `/api/v1/public/auth/3d`, the Worker submits public notes with a signed identity and Turnstile via `POST /api/v1/public/guestbook`. The 3D NGL reader and standalone NGL app submit private anonymous messages to `POST /api/v1/public/messages`.
-4. Public site clients exchange ephemeral websocket presence updates with `apps/live-presence`.
+4. Links and NGL clients exchange ephemeral websocket presence updates with `apps/live-presence`.
 5. Admin can trigger ingest requests to the RAG service through `dispatchRagIngest()` using `X-Service-Token`.
 6. RAG stores vectors and ingest state in Postgres and can send service-to-service updates back to Admin.
 
 ## Design baseline
 
-- Root `DESIGN.md` defines the shared dark-first tokens for Admin, Public, Links and NGL. The separate playable portfolio owns an isolated palette and HUD.
+- Root `DESIGN.md` defines the shared dark-first tokens for Admin, Links and NGL. Public owns its light archive design. The separate playable portfolio owns an isolated palette and HUD.
 
 ## Repo truth notes
 

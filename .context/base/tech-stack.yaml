@@ -31,12 +31,12 @@ apps:
     lockfile: apps/admin/bun.lock
   public_astro:
     path: apps/public-astro
-    framework: Astro 5.17.1 + React 19.2.4
+    framework: Astro 5
     language: TypeScript
     runtime: Bun
-    styling: Tailwind CSS 4 + dark-first design tokens + Framer Motion; shared Neu* components renamed to Card/Button/Badge/Input/Textarea
+    styling: app-owned CSS, light archive design
     data_access: Admin public API, including the Admin-proxied RAG chat flow
-    testing_stack: build only in manifest; no lint or automated test script
+    testing_stack: bun run gate (astro check, unit tests, workerd acceptance); no lint script
     lockfile: apps/public-astro/bun.lock
   portfolio_3d:
     path: apps/3d-astro

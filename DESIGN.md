@@ -1,6 +1,6 @@
 # DESIGN.md — naufalrf.net Cross-App Design Contract
 
-> **Authoritative.** The shared design contract covers `public-astro`, `links-astro`, `ngl-svelte`, and `admin`. Each color, font, spacing value and motion rule in these apps must come from this document or `@naufalrf/design-tokens`.
+> **Authoritative.** The shared design contract covers `links-astro`, `ngl-svelte`, and `admin`. Public owns its light archive design in `apps/public-astro/DESIGN.md`. Each color, font, spacing value and motion rule in these apps must come from this document or `@naufalrf/design-tokens`.
 
 ---
 
@@ -11,10 +11,10 @@ The separate playable experience at `3d.naufalrf.net` owns an isolated comic pal
 | Artifact | Path | Role |
 |---|---|---|
 | Design tokens (CSS) | `packages/design-tokens/tokens.css` | Canonical custom properties + Tailwind 4 `@theme` map |
-| Package | `@naufalrf/design-tokens` | Workspace package imported by all 4 apps' `globals.css` / `app.css` |
+| Package | `@naufalrf/design-tokens` | Workspace package imported by all 3 apps' `globals.css` / `app.css` |
 | This document | `DESIGN.md` (root) | Cross-app visual contract: principles, scene map, layout grammar, motion budgets, accessibility |
 
-All four apps import tokens via `@import '@naufalrf/design-tokens';` at the top of their entry CSS. No app defines its own color tokens. The `neu-*` utility class names persist in admin as a backwards-compatible naming layer, but their values are flat dark-first shadows defined in admin `globals.css`.
+All three apps import tokens via `@import '@naufalrf/design-tokens';` at the top of their entry CSS. No app defines its own color tokens. The `neu-*` utility class names persist in admin as a backwards-compatible naming layer, but their values are flat dark-first shadows defined in admin `globals.css`.
 
 ---
 
@@ -90,7 +90,6 @@ Admin additionally maps semantic Tailwind colors (`--color-background`, `--color
 
 | App | Theme | Tokens imported | Key visual direction |
 |---|---|---|---|
-| `public-astro` | Dark-first | `@naufalrf/design-tokens` in `globals.css` | Cinematic portfolio narrative, persistent WebGL scene (Track E), asymmetric editorial grids |
 | `links-astro` | Dark-first | `@naufalrf/design-tokens` in `globals.css` | Compact identity transmission panel, lightweight ambience |
 | `ngl-svelte` | Dark-first | `@naufalrf/design-tokens` in `app.css` | Anonymous message terminal, restrained radar/signal field |
 | `admin` | Dark-first | `@naufalrf/design-tokens` in `globals.css` | Operational dashboard: persistent left nav, compact header, dense tables/forms, NO WebGL, NO cinematic animation |
@@ -99,27 +98,7 @@ Admin additionally maps semantic Tailwind colors (`--color-background`, `--color
 
 ## 4. Visual Blueprint — Scene & Layout Contract
 
-### 4.1 Persistent Global Scene (public-astro only, Track E)
-
-One WebGL canvas mounted from `BaseLayout.astro`, surviving Astro ClientRouter navigation. The canvas is `aria-hidden`, never contains essential content, and pauses when hidden.
-
-**Scene-state map:**
-
-| Route / Section | Scene state | Visual |
-|---|---|---|
-| Home hero | `terrain` | Particle terrain rising from lower viewport, pointer ripples, scroll flies camera |
-| Home credibility | `circuit` | Terrain morphs into circuit traces routing toward domain labels |
-| Home selected work | `circuit` (accent shift) | Active project chapter drives accent color |
-| Home capability map | `circuit` | Interactive system diagram highlight |
-| Home writing | `flow` | Flow-field lines, slower and lower contrast |
-| Home guestbook | `signal` | Messages as radar pings around composer |
-| Home contact | `signal` | Circuit traces converge into signal beacon |
-| About | `circuit` | 3D circuit spine, milestone pulses |
-| Projects archive | `circuit` | Architectural circuit paths framing active project |
-| Project detail | `circuit` (chapter-aware) | Camera/material shift per chapter |
-| Blogs | `flow` | Slow, low-contrast flow field for reading |
-| Contact | `signal` | Reacts to submission progress only |
-| AI assistant | `signal` (restrained) | Empty-state visualization, no WebGL competing with chat |
+### 4.1 Ambience
 
 **Links-astro and NGL:** lightweight CSS/SVG ambience matching the terrain/circuit language. No full WebGL canvas.
 
@@ -129,61 +108,23 @@ One WebGL canvas mounted from `BaseLayout.astro`, surviving Astro ClientRouter n
 
 | Page | Layout family |
 |---|---|
-| Home hero | Asymmetric editorial: 7-8 col headline left, narrow right telemetry/CTA column, WebGL in negative space |
-| Home credibility | Horizontal technical readout (not card grid) |
-| Home selected work | Full-height cinematic chapters: sticky media one side, editorial summary other |
-| Home capability map | Interactive system diagram (not cards) |
-| Home writing | Lead article + compact publication index |
-| Home guestbook | Transmission/radar composition around composer |
-| Home contact | Large closing statement, one primary action |
-| About | Split-screen: sticky identity rail + narrative canvas |
-| Projects archive | Full-width project rows, year/domain index |
-| Project detail | Full-bleed proof image, sticky chapter rail |
-| Blogs | Lead story + publication index |
-| Services | Capability catalogue: hero + technical/talks service grids, availability status, CTA rail |
-| Contact | Communication console: channel rail + form workspace |
-| AI assistant | Research cockpit: conversation canvas + citation rail |
 | Links | Identity transmission panel: profile top, indexed destination rows |
 | NGL | Message terminal: single prompt, focused field, telemetry |
 | Admin | Persistent left sidebar + compact command header + content area (max-w-7xl) |
 
 ### 4.3 Page Transition Grammar
 
-- Current scene dissolves into particles, camera shifts, next route's scene reforms.
-- Respect Astro ClientRouter and `astro:page-load`; no full-canvas restart.
 - Transform/opacity/filter only. No layout-property animation.
 - Links/NGL: simple fade/slide transitions, no scene morphing.
 - Admin: no page transition animation. Instant route changes.
 
 ### 4.4 Responsive Fallbacks
 
-| Breakpoint | Behavior |
-|---|---|
-| Desktop >= 1024px | Full persistent WebGL, asymmetric grids, sticky chapters |
-| Tablet 768-1023px | Reduced geometry count, shorter camera travel, no long pinned sections |
-| Mobile < 768px | Static CSS/SVG scene snapshots, all content linear, no pointer-only info, no WebGL requirement |
-| Reduced motion / low-power / WebGL failure | Static branded scene, immediate content, no feature loss |
+Keep mobile content linear with no pointer-only information. With reduced motion, show content immediately and lose no features.
 
 ---
 
 ## 5. Motion Budgets
-
-### 5.1 Public-astro
-
-| Element | Motion | Trigger |
-|---|---|---|
-| Hero entry | Fade + translateY | Page load |
-| Section reveal | Fade + translateY, staggered | IntersectionObserver, once |
-| CTA hover | Scale 0.98 active, brightness 1.1 hover | Pointer |
-| Scroll-linked scene | Camera/material morph | Scroll progress (GSAP ScrollTrigger) |
-| Ghost heading drift | Subtle translateX/opacity | Scroll progress |
-| Project chapter | Sticky pin + progress | ScrollTrigger |
-
-**Rules:**
-- `transform` + `opacity` + `filter` only. Never animate `top`/`left`/`width`/`height`.
-- `prefers-reduced-motion: reduce` collapses all motion to static.
-- No `window.addEventListener('scroll')`. Use Motion `useScroll()` or GSAP `ScrollTrigger`.
-- Marquee max 1 per page.
 
 ### 5.2 Links-astro / NGL-svelte
 
@@ -232,8 +173,6 @@ The admin shell is intentionally less cinematic. It prioritizes information dens
 
 - Admin `neu-*` utility class names are retained as a backwards-compatible naming layer. Their values are flat dark-first shadows, not neumorphic. Renaming all class references across 100+ files is deferred as low-risk cosmetic debt.
 - Links-astro and NGL retain `neu-*` class names in component markup; values resolve to shared dark-first tokens.
-- Public-astro Track E (persistent WebGL scene) is implemented in `apps/public-astro/src/components/shared/GlobalScene.tsx` and mounted from `BaseLayout.astro` with `transition:persist`. Scene state is driven by `[data-scene]` sections via IntersectionObserver, with a static CSS `.scene-fallback` for mobile, reduced motion, save-data, slow connections, and WebGL failure.
-- Public-astro homepage sections duplicate their own `<section>` + eyebrow + heading markup instead of using the shared `Section` / `SectionHeader` primitives. `SectionHeader` currently has no consumers. Consolidating the section rhythm into the shared primitives is deferred until the next homepage layout pass.
 
 ---
 
